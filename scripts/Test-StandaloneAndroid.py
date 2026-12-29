@@ -16,6 +16,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--adb', required=True)
 parser.add_argument('--serial', required=True)
 parser.add_argument('--apk', type=pathlib.Path, required=True)
+parser.add_argument('--upgrade-from', type=pathlib.Path)
 parser.add_argument('--output', type=pathlib.Path, required=True)
 parser.add_argument('--clear-data', action='store_true')
 args = parser.parse_args()
@@ -89,14 +90,24 @@ def screenshot(name):
     adb('shell', 'screencap', '-p', '/sdcard/grimlist-acceptance.png')
     adb('pull', '/sdcard/grimlist-acceptance.png', str(args.output / (name + '.png')))
 
-check('APK installs', 'Success' in adb('install', '--no-streaming', '-r', str(args.apk.resolve())))
+initial_apk = args.upgrade_from or args.apk
+initial_points = 375 if args.upgrade_from else 390
+current_points = 390
+
+
+def total(points):
+    return f'{points}/2000 points\n{2000 - points} remaining'
+
+
+check('Initial APK installs', 'Success' in adb('install', '--no-streaming', '-r', str(initial_apk.resolve())))
 check('Test app storage cleared', 'Success' in adb('shell', 'pm', 'clear', package))
 adb('shell', 'svc', 'wifi', 'disable')
 adb('shell', 'svc', 'data', 'disable')
 adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable')
 check('Airplane mode enabled', adb('shell', 'settings', 'get', 'global', 'airplane_mode_on').strip() == '1')
 check('Wi-Fi disabled', adb('shell', 'settings', 'get', 'global', 'wifi_on').strip() == '0')
-check('Mobile data disabled', adb('shell', 'settings', 'get', 'global', 'mobile_data').strip() == '0')
+check('Android has no active default network',
+      'Active default network: none' in adb('shell', 'dumpsys', 'connectivity'))
 started = time.monotonic()
 adb('shell', 'monkey', '-p', package, '-c', 'android.intent.category.LAUNCHER', '1')
 wait('+  New army', 'first-launch')
@@ -117,12 +128,35 @@ tap('create-army', scroll=True)
 wait('category-Epic Heroes', 'empty-roster')
 tap('category-Epic Heroes')
 ui = dump('units')
-check('Units and points available', find(ui, 'Mortarion') is not None and find(ui, '375 pts') is not None)
+check('Units and points available', find(ui, 'Mortarion') is not None and find(ui, f'{initial_points} pts') is not None)
 tap('add-unit-b691a3aa8e673511d0e0fd6e')
-ui = wait('375/2000 points\n1625 remaining', 'saved-roster')
+ui = wait(total(initial_points), 'saved-roster')
 check('Army created and saved with points')
 check('Normal army validation succeeds', find(ui, 'validation').get('text') == '\u2713')
 screenshot('saved-roster')
+if args.upgrade_from:
+    def install_identity():
+        return next(line.strip() for line in adb('shell', 'dumpsys', 'package', package).splitlines()
+                    if 'firstInstallTime=' in line)
+
+    identity = install_identity()
+    adb('shell', 'am', 'force-stop', package)
+    check('New APK installs over the existing app', 'Success' in adb('install', '--no-streaming', '-r', str(args.apk.resolve())))
+    check('Original Android install identity preserved', install_identity() == identity)
+    adb('shell', 'monkey', '-p', package, '-c', 'android.intent.category.LAUNCHER', '1')
+    ui = wait(total(current_points), 'after-upgrade')
+    check('Existing list repriced automatically offline', find(ui, 'OfflineAcceptance') is not None
+          and find(ui, 'Mortarion') is not None)
+    check('Upgraded roster validates', find(ui, 'validation').get('text') == '\u2713')
+    screenshot('after-upgrade')
+
+tap('menu')
+tap('Manage data')
+adb('shell', 'input', 'swipe', '530', '2030', '530', '1150', '400')
+ui = wait('download-library-url', 'manage-data')
+check('Manual URL downloads remain available', find(ui, 'download-library-url') is not None)
+tap('back')
+wait('army-points', 'return-from-manage-data')
 tap('menu')
 tap('Army rules')
 wait("Nurgle's Gift (Aura)", 'references')
@@ -134,7 +168,7 @@ tap("Nurgle's Gift (Aura)")
 found = False
 for attempt in range(10):
     ui = dump('stratagems')
-    if any('Command Re-roll' in n.get('text', '') for n in ui.iter('node')):
+    if any('command re-roll' in n.get('text', '').lower() for n in ui.iter('node')):
         found = True
         break
     adb('shell', 'input', 'swipe', '530', '2030', '530', '720', '400')
@@ -144,7 +178,7 @@ tap('back')
 wait('army-points', 'before-restart')
 adb('shell', 'am', 'force-stop', package)
 adb('shell', 'monkey', '-p', package, '-c', 'android.intent.category.LAUNCHER', '1')
-ui = wait('375/2000 points\n1625 remaining', 'reopened')
+ui = wait(total(current_points), 'reopened')
 check('Army survives process death and reopen', find(ui, 'OfflineAcceptance') is not None)
 check('Reopened army still validates', find(ui, 'validation').get('text') == '\u2713')
 screenshot('reopened')

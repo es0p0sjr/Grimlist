@@ -94,7 +94,8 @@ if args.serial:
     report['phone']['launch']=launch
     check('Cold launch succeeded','Status: ok' in launch and 'LaunchState: COLD' in launch)
     time.sleep(10)
-    dump='/sdcard/Android/data/'+package+'/files/release-'+args.version+'-ui.xml'
+    # A fresh installation need not have an external app-files directory.
+    dump='/sdcard/grimlist-release-'+args.version+'-ui.xml'
     deadline=time.monotonic()+180
     last_error=''
     try:

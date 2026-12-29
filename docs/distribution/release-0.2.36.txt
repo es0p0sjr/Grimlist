@@ -1,0 +1,61 @@
+GrimList Android 0.2.36 - saved reference-conflict preference
+2026-11-08
+
+The user requested one preference that can accept all downloaded references
+instead of choosing faction by faction. Manage data and Review import now
+offer Ask each time (default), Prefer downloaded references, and Prefer
+installed references. The selection persists in Android app preferences and
+is supplied to shared preview/merge for later BSData and local/reference
+imports. It governs conflicting reference cards, not points or all updates.
+
+Selecting a preference in an existing review rebuilds once from the original
+incoming source and replaces all earlier reference choices. Ask/reset clears
+those choices. Preference changes are saved only after successful re-preview;
+cancellation/failure leaves the previous setting and preview intact. The
+review shows the number of downloaded/installed choices. Apply update still
+performs the only library write. Duplicate incoming identities remain blocked;
+stale bases, provenance, obsolete history, mixed-scope coverage downgrade and
+explicit rules-pack precedence remain protected.
+
+Includes the 0.2.35 Windows/Android generated-ID continuation fix and the
+0.2.33 download timer fix. No rules-data refresh. Shared/Android version
+0.2.36, Android code 37; Windows installers remain 0.2.29. The phone was outside the earlier import review
+when work began; that observation alone does not prove the import was saved.
+
+Verification
+All 50 focused reference checks passed, including bulk preference selection
+in the initial preview, one-pass switching of already resolved choices,
+Ask/reset, persistence only after Apply, ambiguity/cancellation/stale-base
+guards, the Windows/Android generated-ID mismatch, source history, codex
+replacement, manual/rules-pack precedence, saved armies and SQLite reopen.
+The successful wrapper cleaned its own synthetic test directory. No full
+regression-suite claim. Shared/test, Windows Debug and Android Debug builds
+completed with zero warnings/errors; frontend builds used the already-built
+shared dependencies. Log: artifacts/distribution-evidence/release-0.2.36-reference.log.
+MAUI preference persistence and its selector still require interactive phone
+acceptance; shared tests do not substitute for that device interaction.
+
+Delivery
+Publisher gates passed (2,695 enhancement cards, 36 army-rule factions,
+equipment-price coverage). Release emitted the known stale-symbol warnings;
+the verified APK contains no PDBs. Both ABI/native startup checks passed.
+Standard retention removed canonical Android 0.2.35 after validating the
+replacement. 0.2.35 itself was never installed on this phone.
+
+APK: artifacts/builds/android/0.2.36/GrimList-Android-0.2.36.apk
+Bytes: 109,881,477
+SHA-256: ae81ae2c5dc7c0d2a3af9485ef40cbf5999e62210ddd289f5ba2a1bfb86e531c
+Certificate SHA-256:
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+
+All 19 package/physical-phone checks passed. The exact APK updated Redmi
+22101316UG (kjuoaevc95hagaz9) from 0.2.34/code 35 to 0.2.36/code 37 in place.
+Installed hash, original appId/first-install identity, cold launch and an
+interactive production UI passed. No app data was cleared. No external
+publication. ADB input injection remains unavailable; the user was asked to
+open Manage data and select the preference for direct UI acceptance.
+
+Evidence
+artifacts/distribution-evidence/release-0.2.36-reference.log
+artifacts/distribution-evidence/release-0.2.36-android.log
+artifacts/distribution-evidence/release-0.2.36-apk/results.json

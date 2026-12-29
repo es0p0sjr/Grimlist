@@ -1,0 +1,64 @@
+GrimList 0.2.43 — Windows and Android
+2026-12-25
+
+The first launch after installation activates the included December 25
+catalogue on both platforms. This replaces the active catalogue in one
+SQLite transaction and retains saved army records, battle files, editor
+context and previous catalogue snapshots. The same packaged revision runs
+once per device database. Update data, Download from URL, local import
+and Wahapedia refresh remain available. Full catalogue downloads still
+preview their points and datasheets when the same stratagem pack is present.
+
+The installer catalogue is grimlist-11e-2026.12.25.1, installation
+revision 1. Its source is the corrected installed Windows catalogue
+accepted by the user. It contains 2,211 units, 2,093 with price schedules,
+36 factions, 668 detachments and 5,959 reference records, of which
+2,910 are active Wahapedia stratagems. All 1,541 prices in the retained
+December MFM package match. Provenance dates and open review items travel
+with the library. Later manual updates stay active across restarts.
+
+Local delivery
+
+GrimList-0.2.43-win-x64.msi (118,321,152 bytes)
+6e5fba6801dd03f4aea0de64cd3d132805c6b393bd5a9151c76848f7cee8163d
+Product code {E0885D20-4CCE-5A9D-94D3-BE18FF5EB2A2}
+Upgrade code {5F1E3A2A-2390-5993-A9F9-4AF11C89E68A}
+The Windows installer is unsigned and includes the private .NET Desktop
+runtime 10.0.10.
+
+GrimList-Android-0.2.43.apk (144,763,013 bytes)
+ee3d50fad5b9baddb9fd6eb177b8d6bb7be62d2327d99da870d23eccbbe15ca7
+Package com.grimlist.mobile, version code 44, ARM64 and x64.
+Certificate SHA-256
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+
+The 0.2.43 delivery folder includes the verified MSI, APK, installation
+instructions and SHA-256 sums. Close GrimList before running the MSI.
+Install the Android APK over the existing app. Open GrimList afterward
+to activate the catalogue.
+
+Verification
+
+The Windows package passed the package and native installer welcome checks.
+It contains the published application bytes and uses the existing per-user
+upgrade identity. The upgrade workflow matched the entire
+packaged catalogue and preserved the 12 armies, 76 entries and editor
+context from the accepted PC backup. No new roster review messages appeared
+on that copy. An injected migration failure rolled back and allowed retry.
+Scoped update, full catalogue preview, direct URL and Wahapedia checks passed.
+
+The Android APK passed all eight signature, identity, ABI, archive and
+startup-binding checks. Both ABI containers contain the exact catalogue
+payload. The build reported the existing mismatched debug symbols warning
+and the verified APK contains no PDB files. The Android emulator upgraded
+from 0.2.41 to 0.2.42 with airplane mode enabled and no default network.
+Its saved Mortarion roster repriced from 375 to 390, validated, and survived
+a process restart. The URL import controls and offline stratagems were visible.
+The exact 0.2.43 APK then updated that same emulator installation and reopened
+the saved roster offline at 390 points. Android verification used an API 35
+x64 emulator and archive checks for both ABIs.
+
+Evidence is under artifacts/distribution-evidence/release-0.2.43/. The
+neutral source export and initial Android migration evidence are under
+artifacts/distribution-evidence/release-0.2.42/. The verified pre-release
+PC backup is artifacts/database-backups/catalogue-release-20261225-170343/.

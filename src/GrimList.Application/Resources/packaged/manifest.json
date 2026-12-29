@@ -1,0 +1,14 @@
+{
+  "ReleaseId": "grimlist-11e-2026.12.25.1",
+  "FormatVersion": 1,
+  "DatasetSchemaVersion": 4,
+  "DatabaseSchemaVersion": 3,
+  "Sha256": "86BB5DC150456983E61F3D428A345DA793CE9DC46CE485574DED85B06DEF3F5B",
+  "ContentBytes": 83372571,
+  "Units": 2211,
+  "Factions": 36,
+  "Detachments": 668,
+  "ReferenceCards": 5959,
+  "InputSha256": "8E722043CA0E5420B051892A2238CFFA44D5587E171F83ADC09BFFD6ECDCF0AC",
+  "InstallRevision": 1
+}

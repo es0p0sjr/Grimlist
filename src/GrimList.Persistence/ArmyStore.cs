@@ -81,6 +81,21 @@ public sealed class ArmyStore : IArmyRepository
         catch { db.Dispose(); throw; }
     }
     public string? InstalledDataRelease => db.Run("SELECT value FROM settings WHERE key='installed_data_release'").FirstOrDefault()?[0];
+    public const string PackagedLibraryCheck = "packaged-catalogue";
+    public bool HasPackagedLibrary(int revision)
+    {
+        lock (sync) return int.TryParse(db.Run("SELECT value FROM settings WHERE key='packaged_library_revision'")
+            .FirstOrDefault()?[0], out var installed) && installed >= revision;
+    }
+
+    public void InstallPackagedLibrary(Dataset data, int revision, string releaseId, string sha256)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(revision);
+        ArgumentException.ThrowIfNullOrEmpty(releaseId);
+        ArgumentException.ThrowIfNullOrEmpty(sha256);
+        ApplyImport(data, null, null, packaged: (revision, releaseId, sha256));
+    }
+
     public void VerifyBootstrap(int expectedUnits)
     {
         lock (sync)
@@ -166,7 +181,8 @@ public sealed class ArmyStore : IArmyRepository
     }
     public void ApplyPreparedImport(Dataset data, string? expectedSnapshot, string? expectedRevision, Action<LoadedLibrary> prepare)
         => ApplyImport(data, expectedSnapshot, expectedRevision, prepare);
-    private void ApplyImport(Dataset data, string? expectedSnapshot, string? expectedRevision, Action<LoadedLibrary>? prepare = null)
+    private void ApplyImport(Dataset data, string? expectedSnapshot, string? expectedRevision, Action<LoadedLibrary>? prepare = null,
+        (int Revision, string ReleaseId, string Sha256)? packaged = null)
     {
         lock (sync)
         {
@@ -174,8 +190,10 @@ public sealed class ArmyStore : IArmyRepository
             data.Validate();
             data = data with { Source = data.Source with { ImportedAt = DateTimeOffset.UtcNow.ToString("O") } };
             var id = Guid.NewGuid().ToString();
+            var applied = false;
             db.Transaction(() =>
             {
+                if (packaged is { } release && HasPackagedLibrary(release.Revision)) return;
                 if (expectedRevision != null && expectedRevision != ReadLibraryRevision())
                     throw new InvalidDataException("The library changed since preview. Preview again before applying.");
                 if (expectedSnapshot != null && expectedSnapshot != DataJson.Write(ReadDataset()))
@@ -187,18 +205,32 @@ public sealed class ArmyStore : IArmyRepository
                 // The authoritative snapshot already contains profiles/references.
                 // source_details is read only for pre-snapshot legacy databases.
                 CatalogueStorage.Write(db, id, data);
-                // Migrate old name-based roster keys atomically with the update. Preserve entry IDs and loadout notes.
-                db.RunBatch("UPDATE entries SET unit_key=?,name=? WHERE unit_key=? AND army_id IN (SELECT id FROM armies WHERE game=?)",
-                    data.Units.SelectMany(unit => new[] { unit.NameKey }.Concat(unit.Aliases ?? []).Distinct()
-                        .Select(alias => new object?[] { unit.Key, unit.Name, alias, data.Game })));
-                db.RunBatch("UPDATE entries SET name=? WHERE unit_key=? AND army_id IN (SELECT id FROM armies WHERE game=?)",
-                    data.Units.Select(unit => new object?[] { unit.Name, unit.Key, data.Game }));
                 db.Run("INSERT OR REPLACE INTO settings VALUES('active_source',?)", id);
-                foreach (var army in LoadArmies())
-                    db.Run("UPDATE armies SET warlord_entry_id=? WHERE id=?", WarlordRules.Normalize(army, data).WarlordEntryId, army.Id);
+                if (packaged is { } installed)
+                {
+                    // This is a catalogue replacement. Leave every local army and battle record intact.
+                    db.Run("INSERT OR REPLACE INTO settings VALUES('packaged_library_revision',?)",
+                        installed.Revision.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    db.Run("INSERT OR REPLACE INTO settings VALUES('installed_data_release',?)", installed.ReleaseId);
+                    db.Run("INSERT OR REPLACE INTO settings VALUES('installed_data_sha256',?)", installed.Sha256);
+                    RecordLibraryCheck(PackagedLibraryCheck, "1", ReadLibraryRevision());
+                }
+                else
+                {
+                    // Migrate old name-based roster keys during a reviewed import.
+                    db.RunBatch("UPDATE entries SET unit_key=?,name=? WHERE unit_key=? AND army_id IN (SELECT id FROM armies WHERE game=?)",
+                        data.Units.SelectMany(unit => new[] { unit.NameKey }.Concat(unit.Aliases ?? []).Distinct()
+                            .Select(alias => new object?[] { unit.Key, unit.Name, alias, data.Game })));
+                    db.RunBatch("UPDATE entries SET name=? WHERE unit_key=? AND army_id IN (SELECT id FROM armies WHERE game=?)",
+                        data.Units.Select(unit => new object?[] { unit.Name, unit.Key, data.Game }));
+                    foreach (var army in LoadArmies())
+                        db.Run("UPDATE armies SET warlord_entry_id=? WHERE id=?", WarlordRules.Normalize(army, data).WarlordEntryId, army.Id);
+                }
                 db.Run($"PRAGMA user_version={SchemaVersion}");
                 prepare?.Invoke(new(data, ReadLibraryRevision()));
+                applied = true;
             });
+            if (!applied) return;
             var identities = new Dictionary<string, (string Key, string Name)>(StringComparer.Ordinal);
             foreach (var unit in data.Units)
                 foreach (var key in new[] { unit.Key, unit.NameKey }.Concat(unit.Aliases ?? [])) identities.TryAdd(key, (unit.Key, unit.Name));

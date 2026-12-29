@@ -134,6 +134,25 @@ internal static class AlliedChecks
             Check(AlliedRules.Permission(drukhari with { Detachment = "Reaper's Wager" }, corsair, Data(corsair)) == null, "Reaper's Wager incorrectly stacked corsair rule");
             Check(AlliedRules.Permission(drukhari with { Detachment = "Reaper's Wager" }, clown, Data(clown))?.PointsLimit == 1000, "Wager allowance missing");
         });
+        test("Shadow Legion hides other Daemon Epic Heroes from the 11e unit picker", () =>
+        {
+            var belakor = Unit("Chaos Daemons", "Be’lakor", 300, "Epic Hero", "Character");
+            var skarbrand = Unit("Chaos Daemons", "Skarbrand", 300, "Epic Hero", "Character");
+            var bloodletters = Unit("Chaos Daemons", "Bloodletters", 100, "Battleline");
+            var legionaries = Unit("Chaos Space Marines", "Legionaries", 100, "Heretic Astartes");
+            var daemons = Data(belakor, skarbrand, bloodletters, legionaries);
+            var shadow = ArmyList.New("Chaos Daemons") with { Detachments = ["Shadow Legion"] };
+            var available = AlliedRules.Library(shadow, daemons);
+
+            Check(available.Contains(belakor) && available.Contains(bloodletters) && available.Contains(legionaries),
+                "Shadow Legion hid an eligible native or allied unit");
+            Check(!available.Contains(skarbrand) && UnitAvailability.Problem(shadow, skarbrand, daemons)?.Contains("Be'lakor") == true,
+                "Shadow Legion exposed or accepted another Epic Hero");
+            Check(AlliedRules.Library(shadow with { Detachments = [] }, daemons).Contains(skarbrand),
+                "Shadow Legion restriction leaked into other detachments");
+            Check(AlliedRules.Library(shadow, daemons with { Source = Source with { Edition = "10" } }).Contains(skarbrand),
+                "11e Shadow Legion picker restriction leaked into 10e");
+        });
         test("Allied identities, category, price and export survive persistence and reimport", () =>
         {
             using var store = WindowsServices.OpenStore(Path.Combine(root, "ally-persistence"));

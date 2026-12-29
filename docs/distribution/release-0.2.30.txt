@@ -1,0 +1,94 @@
+GrimList 0.2.30 - Android GitHub download hotfix, 2026-11-08
+
+Live acceptance FAILED: user and read-only phone UI inspection confirmed
+"GitHub version check failed after 4 attempt(s). HTTP 504" after installing
+this APK. The smaller API request plus retries did not resolve this phone's
+failure. The phone and working PC use the same Wi-Fi; Android's global HTTP
+proxy/private DNS settings were unset. Do not describe 0.2.30 as a confirmed
+fix. Further work is recorded in release-0.2.31.txt.
+
+Problem and scope
+The user reported "GitHub returned 503" while downloading BSData on Android
+0.2.29. The shared BsDataClient stopped on the first non-success response.
+Android already uses the same nested Custodes detachment importer as Windows;
+the reported HTTP error occurs before catalogue import. The failing endpoint
+was not established. The user confirmed that every attempt fails.
+
+Changes
+- Both BSData and MFM now look up the revision using the one-entry main-branch
+  commit listing (commits?sha=main&per_page=1), instead of commits/main. The old
+  endpoint includes file diffs; the listing supplies the required SHA/date
+  without requesting patches. This removes unnecessary commit-detail work;
+  it is a plausible contributor, not a proven diagnosis of the phone's 503.
+  Empty, ambiguous or malformed revision metadata fails before ZIP download.
+- Shared BSData/MFM GETs retry temporary HTTP 408/429/500/502/503/504,
+  connection/read failures and request timeouts, at most four attempts.
+- Default waits are 2, 4 and 8 seconds. Longer Retry-After delta/date headers
+  are respected. A server-requested wait over 60 seconds ends the operation
+  instead of retrying early. Cancellation interrupts the wait.
+- Each attempt has a two-minute deadline covering headers and streamed body.
+  Every attempt uses a fresh request and buffer; partial bytes are discarded.
+- Progress reports the stage and retry count. Exhausted errors distinguish
+  version checks from archive downloads and retain the HTTP status.
+- The resolved commit, archive bounds, redirect checks, provenance hashes and
+  preview/apply workflow stay intact. No cached snapshot is presented as new.
+- Shared/Android version 0.2.30, Android version code 31. Production package
+  com.grimlist.mobile retains its signing identity. Windows source receives
+  the shared fix; no Windows installer is part of this emergency delivery.
+
+These retries can recover temporary failures; they cannot guarantee downloads
+during a sustained GitHub outage or a network that blocks GitHub.
+GitHub retry guidance:
+https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api
+https://docs.github.com/en/rest/commits/commits
+
+Package
+artifacts/builds/android/0.2.30/GrimList-Android-0.2.30.apk
+109,865,093 bytes
+SHA-256: 71e7eaadf068597e136ff245e2424033e2ec85c4113613aa7015682a181d241c
+Certificate SHA-256:
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+The final APK replaces an undistributed retry-only candidate of this version;
+only the final lightweight-lookup APK was installed on the phone.
+
+Verification and delivery
+Final host regression: 42 PASS, zero FAIL using --bsdata-network-only.
+Shared/test Debug build: zero warnings/errors. This covers BSData, all-army
+imports, MFM overlay/download and eight network/revision regression cases,
+including partial-body discard, retry exhaustion, cancellation, Retry-After,
+invalid revision listings and preserved size/permanent-failure guards.
+The focused wrapper removed its own synthetic data after success.
+The standard publisher passed the bundled candidate gates (2,695 enhancement
+cards, 36 army-rule factions, and equipment price/unresolved-reason coverage),
+production identity/version, signature and both ABI native startup checks.
+Known stale-symbol warnings occurred during Android packaging; no PDB files
+are included in the verified APK. ZIP CRC, certificate continuity, ARM64/x64,
+hash sidecar and installed byte equality passed. All 16 retention checks passed.
+The publisher removed superseded canonical Android 0.2.29 output after the
+replacement candidate passed. Root historical deliveries remain unchanged.
+
+Connected Redmi 22101316UG (kjuoaevc95hagaz9) updated via adb install -r from
+0.2.29/code 30 to 0.2.30/code 31. appId 10349 and firstInstallTime
+2026-11-08 12:40:59 were preserved. Installed APK SHA-256 matches the delivered
+file. Cold launch passed (Status: ok; COLD; TotalTime 1758 ms). This is launch
+timing, not time-to-usable library or live download verification.
+The verifier's final UI step timed out because its assumed external app-files
+directory did not exist. Its complete command exited 1; the preceding package,
+installation, identity, hash and cold-launch checks passed. The verification
+script now uses a temporary dump in /sdcard instead of assuming that directory.
+
+The broad regression run before the final lightweight metadata change was
+intentionally stopped during exhaustive enhancement bearer checks to prioritize
+the emergency download fix: 301 PASS, no reported FAIL, incomplete run. Its
+wrapper reports exit -1 due to termination, not a failed assertion. Do not claim
+a full regression pass. The final focused run covers BSData, all-army imports,
+MFM overlay/download and the HTTP regression cases on the final source.
+Automatic approval review blocked deleting that interrupted run's synthetic
+folder ("blocked by policy"); it remains at
+.local/tests/5a96e07d-dbb0-48c5-ad43-74fdcb82a112 (211,636,924 bytes, 201.83 MiB).
+Do not retry that cleanup through another mechanism.
+Workstation live GitHub request was refused by the configured local proxy;
+fixture results are not evidence of a live download. The connected phone
+denied adb input taps (INJECT_EVENTS); no permission workaround was attempted.
+No rules refresh, saved-army modification, external upload or publication is
+performed as a side effect of packaging.

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -111,19 +112,29 @@ public static class RulesPacks
         return result;
     }
 
-    private static bool InScope(ReferenceCard card, RulesCardScope scope) => Key(card.Faction) == Key(scope.Faction)
-        && Key(ReferenceModel.Category(card.Section)) == Key(ReferenceModel.Category(scope.Section))
-        && Key(card.Detachment) == Key(scope.Detachment);
+    // Published packs are immutable. Index the large, repeatedly queried card
+    // and scope inventories without extending the lifetime of a pack.
+    private sealed class CardOwnership(RulesPack pack)
+    {
+        public readonly HashSet<string> Cards = pack.Cards.Select(CardKey)
+            .Concat((pack.RemoveCards ?? []).Select(card => CardKey(card.Faction, card.Section, card.Detachment, card.Name))).ToHashSet();
+        public readonly HashSet<(string Faction, string Section, string Detachment)> Scopes = (pack.ReplaceCardScopes ?? [])
+            .Select(scope => (Key(scope.Faction), Key(ReferenceModel.Category(scope.Section)), Key(scope.Detachment))).ToHashSet();
+    }
+
+    private static readonly ConditionalWeakTable<RulesPack, CardOwnership> cardOwnership = new();
     public static bool OwnsDetachment(RulesPack pack, DetachmentDefinition detachment)
         => (pack.ReplaceDetachmentsFor ?? []).Any(f => Key(f) == Key(detachment.Faction))
             || pack.Detachments.Any(d => DetachmentKey(d.Faction, d.Name) == DetachmentKey(detachment.Faction, detachment.Name))
             || (pack.RemoveDetachments ?? []).Any(d => DetachmentKey(d.Faction, d.Name) == DetachmentKey(detachment.Faction, detachment.Name));
-    public static bool OwnsCard(RulesPack pack, ReferenceCard card) => pack.Cards.Any(c => CardKey(c) == CardKey(card))
-        || (pack.ReplaceCardScopes ?? []).Any(s => InScope(card, s))
-        || (pack.RemoveCards ?? []).Any(r => CardKey(card) == CardKey(r.Faction, r.Section, r.Detachment, r.Name))
-        || (pack.RemoveDetachments ?? []).Any(r => DetachmentKey(card.Faction, card.Detachment) == DetachmentKey(r.Faction, r.Name))
-        || (pack.ReplaceDetachmentsFor ?? []).Any(f => Key(f) == Key(card.Faction)) && card.Detachment.Length > 0
-            && !pack.Detachments.Any(d => DetachmentKey(d.Faction, d.Name) == DetachmentKey(card.Faction, card.Detachment));
+    public static bool OwnsCard(RulesPack pack, ReferenceCard card)
+    {
+        var index = cardOwnership.GetValue(pack, static value => new(value));
+        return index.Cards.Contains(CardKey(card)) || index.Scopes.Contains((Key(card.Faction), Key(ReferenceModel.Category(card.Section)), Key(card.Detachment)))
+            || (pack.RemoveDetachments ?? []).Any(r => DetachmentKey(card.Faction, card.Detachment) == DetachmentKey(r.Faction, r.Name))
+            || (pack.ReplaceDetachmentsFor ?? []).Any(f => Key(f) == Key(card.Faction)) && card.Detachment.Length > 0
+                && !pack.Detachments.Any(d => DetachmentKey(d.Faction, d.Name) == DetachmentKey(card.Faction, card.Detachment));
+    }
 
     public static List<ReferenceCard> WithoutOverrides(IEnumerable<ReferenceCard> cards, List<RulesPack> packs)
     {

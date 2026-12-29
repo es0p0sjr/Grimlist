@@ -1,7 +1,6 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using GrimList.Core;
 
@@ -15,10 +14,10 @@ public sealed class MfmMirrorClient(HttpClient client)
     {
         var github = new BsDataClient(client);
         progress?.Report("Checking the MFM points snapshot…");
-        var metadata = JsonNode.Parse(await github.Fetch($"https://api.github.com/repos/{Repository}/commits/main", 1_000_000, cancellation));
+        var metadata = await github.RevisionMetadata(Repository, cancellation, progress);
         var sha = metadata?["sha"]?.ToString() ?? "";
         if (!Regex.IsMatch(sha, "^[a-fA-F0-9]{40}$")) throw new InvalidDataException("MFM mirror returned an invalid revision.");
-        var bytes = await github.Fetch($"https://codeload.github.com/{Repository}/zip/{sha}", 15_000_000, cancellation);
+        var bytes = await github.Fetch($"https://codeload.github.com/{Repository}/zip/{sha}", 15_000_000, cancellation, progress);
         var source = new SourceInfo("Munitorum Field Manual · BSData mirror", sha, "", $"https://github.com/{Repository}/blob/{sha}",
             Edition: "11", ContentHash: Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
         var parsed = ReadArchive(bytes, source, cancellation);

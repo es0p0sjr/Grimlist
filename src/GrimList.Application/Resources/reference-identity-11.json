@@ -1,0 +1,61 @@
+{
+  "Source": {
+    "Name": "Death Guard faction reference · Wahapedia",
+    "Version": "11th edition · Faction Pack 1.2",
+    "Date": "2026-08-26",
+    "Url": "https://wahapedia.ru/wh40k11ed/factions/death-guard/",
+    "ImportedAt": "",
+    "Edition": "11",
+    "ContentHash": "bbc55fab1d665194bc2a161f36f792d37d55c7809b95358251000746b1cdde4a"
+  },
+  "Units": [],
+  "Game": "Warhammer 40,000",
+  "ReferenceCards": [
+    {
+      "Faction": "Death Guard",
+      "Section": "Enhancements",
+      "Name": "Lancet of the Worldsore UPGRADE",
+      "Text": "HELBRUTE /MYPHITIC BLIGHT-HAULER unit only. This unit has MOBILE.",
+      "Detachment": "Contagion Engines",
+      "Cost": "15 pts",
+      "Source": {
+        "Name": "Death Guard faction reference · Wahapedia",
+        "Version": "11th edition · Faction Pack 1.2",
+        "Date": "2026-08-26",
+        "Url": "https://wahapedia.ru/wh40k11ed/factions/death-guard/",
+        "ImportedAt": "",
+        "Edition": "11",
+        "ContentHash": "bbc55fab1d665194bc2a161f36f792d37d55c7809b95358251000746b1cdde4a"
+      },
+      "IsUpgrade": true,
+      "Details": {
+        "Id": "ref-e520aa2a9e592db9ca80f88966545822e7d80883a9452050efe6e01f242597f0",
+        "Edition": "11",
+        "SourceId": "source-445d5fa1117452222b2602e4ac599841f62305707a03602327de3d34505cdcdd",
+        "SourceCardId": "",
+        "SourceType": "StructuredJson",
+        "Scope": "Detachment",
+        "FactionId": "5108-f98-63c2-53cb",
+        "Detachments": [
+          {
+            "Name": "Contagion Engines",
+            "Id": "e58e-f981-24ed-6cd4",
+            "Match": "NameFallback"
+          }
+        ],
+        "Timing": "",
+        "Target": "",
+        "Effect": "",
+        "Restrictions": "",
+        "SemanticHash": "6986a7bd50a2a3d31e7adc5c6f1120c487018b5049cbf468703980e674395414",
+        "Status": "Active",
+        "Replaces": "",
+        "Match": "NameFallback"
+      },
+      "Eligibility": null,
+      "Modifiers": null
+    }
+  ],
+  "ReferenceOnly": true,
+  "SchemaVersion": 4
+}

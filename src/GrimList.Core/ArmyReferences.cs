@@ -24,7 +24,10 @@ public static class ArmyReferences
             .Select(c => c.Section != "Dispositions" ? c : c with { Text = "Available from:\n" + string.Join("\n", dispositions
                 .Where(d => d.DispositionOptions.Any(o => UnitIdentity.Normalize(o) == UnitIdentity.Normalize(c.Name)))
                 .Select(d => $"\u2022 {d.Name} ({d.Cost})")) }).ToList();
-        return imported.Concat(army.Game == "Warhammer 40,000" ? CoreStratagems.ForEdition(data.Source.Edition) : [])
+        var fallback = army.Game == "Warhammer 40,000"
+            ? CoreStratagems.ForEdition(data.Source.Edition).Where(card => !(data.RulesPacks ?? []).Any(pack => RulesPacks.OwnsCard(pack, card)))
+            : [];
+        return imported.Concat(fallback)
             .DistinctBy(c => (UnitIdentity.Normalize(c.Faction), UnitIdentity.Normalize(c.Section),
                 UnitIdentity.Normalize(c.Detachment), UnitIdentity.Normalize(c.Name))).ToList();
     }

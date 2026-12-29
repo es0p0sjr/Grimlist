@@ -1,0 +1,79 @@
+GrimList Android 0.2.35 - reference identity continuation
+2026-11-08
+
+Delivery status: superseded by 0.2.36, which includes this fix and was
+installed in place over 0.2.34. 0.2.35 was built and verified but never
+installed; its canonical APK was removed by standard replacement retention.
+The pending-installation observations below describe its original stage.
+
+Problem and evidence
+The 0.2.33 timer fix reached review. 0.2.34 supplied explicit reference
+choices, but the physical phone revealed many same-owner conflicts across
+factions, not just the suspected pre/post-codex Custodes changes.
+The bundled PURGATION SWEEP card and current HTML parser produce the same
+source-card ID, semantic-beb47f40cc316f2e5305a0dd6e670dfa52e1be32a2e6a9ce86de880c6ce638a4.
+Its generated reference ID hashes indented JSON. Windows CRLF yields the
+bundled ref-05e72e3b6ce30ff8c228fe4ea259a1e4ea14816f8c94a5a70e6c40c9f23196b5;
+Android LF yields ref-facc304d3cfd685a3557a9bbff84f552902c258ce619ac3362cfa9baf78c8b17
+with identical identity fields. Existing merge logic matched only the
+generated ID, then treated differing text as a source conflict.
+
+Change
+Shared ReferenceMerge now continues a stable nonempty source-card ID when
+the owner, edition and logical scope also match, applicability is resolved,
+there is one incoming logical card and exactly one active/stale installed
+candidate. The old generated identity remains obsolete history. Different
+owners, changed source-card IDs and ambiguous duplicates retain conflict
+protection and the explicit review choices. No generated IDs are rewritten
+at startup; no cache/recovery contract changes are required. Recovery's
+merge starts with an empty reference set and cannot enter this new path.
+The timeout fix and manual Cancel remain. No bundled rules refresh.
+
+Shared/Android version 0.2.35, Android code 36. Windows installers remain
+0.2.29. Physical-phone verification is pending; the phone's existing 0.2.34
+preview has deliberately been left intact while the user resolves choices.
+At the last observation the phone had finished the Drukhari choice and
+returned to the import summary (2,334 units; 1,178 incoming and 1,861
+resulting matching-edition stratagem cards). Apply was not visible in that
+viewport, and no save completion was observed. The user was asked to apply
+or cancel before installation. Do not claim installed 0.2.35 or end-to-end
+live acceptance from these observations.
+
+Verification notes
+The first source-identity run passed 47 focused checks. The next run passed
+47 and failed the new bundled-card regression because its synthetic HTML
+heading omitted the required anchor. The fixture now supplies its anchor
+and the bundled detachment's actual cost; production parsing was unchanged.
+Final focused verification is in release-0.2.35-reference.log; the preceding
+run is retained as release-0.2.35-reference-initial.log.
+All 42 final identity/reference checks passed after correcting the fixture;
+the six broader Space Marine compatibility checks passed on the same
+production source in the preceding run. Shared/test and Windows Debug
+builds completed with zero warnings/errors. The final wrapper cleaned its
+own synthetic test directory. No full regression suite was run.
+Automatic approval review rejected cleanup of that failed synthetic run
+with "blocked by policy". The retained directory is
+.local/tests/2c6d1aab-a8ed-4d31-b637-6a4e44dfc7d0 (40,358,717 bytes, 38.49 MiB).
+Do not retry its deletion through another mechanism.
+
+Package verification
+Publisher candidate gates passed (2,695 enhancement cards, 36 army-rule
+factions, equipment-price coverage). The Android Release build completed;
+it emitted the known stale-symbol warnings and packages no PDBs. All eight
+APK-only checks passed: identity/version, signature continuity, ZIP integrity,
+both ABIs and native startup bindings, and published hash sidecar. All 16
+retention checks passed. Standard publishing removed canonical Android
+0.2.34 only after validating its replacement. No external publication.
+
+APK: artifacts/builds/android/0.2.35/GrimList-Android-0.2.35.apk
+Bytes: 109,877,381
+SHA-256: 2b4f222e3d3c8f21e882fdaa46daaa02003964fffdb6090fbec19780709c7825
+Certificate SHA-256:
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+
+Evidence
+artifacts/distribution-evidence/reference-identity-20261108.log
+artifacts/distribution-evidence/release-0.2.35-reference-initial.log
+artifacts/distribution-evidence/release-0.2.35-reference.log
+artifacts/distribution-evidence/release-0.2.35-android.log
+artifacts/distribution-evidence/release-0.2.35-apk/results.json

@@ -1,46 +1,64 @@
 # How GrimList works
 
-GrimList has Windows WPF and Android MAUI frontends over shared C# rules, application services and SQLite persistence. Both platforms have built and run; current release checks are recorded under `docs/distribution`. There is no application server or background synchronization service. See [AGENTS.md](../AGENTS.md) for the current build environment and [Shared architecture and Android](android-architecture.md) for the architecture history.
+GrimList has Windows WPF and Android MAUI frontends over shared C# rules, application services and SQLite persistence. There is no application server or background synchronization service. Release checks are recorded under `docs/distribution`; [Shared architecture and Android](android-architecture.md) covers the Android layer and the architecture history.
 
-This guide maps behavior to the checked-in source. Start with [Using GrimList](user-guide.md) for the screen-by-screen workflow and [Data and storage](data-and-storage.md) for persisted formats.
+This guide maps behavior to the checked-in source. Related guides:
 
-## Project structure
+- [Codebase structure](codebase-structure.md): where files live.
+- [Data model](data-model.md): records, tables and files.
+- [Data and storage](data-and-storage.md): imports, merging and recovery.
+- [Interfaces](interfaces.md): service classes, platform contracts and command-line tools.
+- [Using GrimList](user-guide.md): the screen-by-screen workflow.
 
-| Location | Responsibility |
-| --- | --- |
-| `src/GrimList.Desktop` | WPF windows, input handlers, rendering, dialogs and PDF generation. |
-| `src/GrimList.Core` | Data models, source interpretation, pricing, rule evaluation and export serialization. |
-| `src/GrimList.Application` | Shared editing session, undo/redo, import workflows, acquisition and lifecycle orchestration. |
-| `src/GrimList.Platform` | Repository, SQLite, files, paths, clipboard, sharing and PDF contracts. |
-| `src/GrimList.Persistence` | Shared SQLite schema, migrations and repository implementation. |
-| `src/GrimList.Platform.Windows` | Windows SQLite and PDF extraction adapters. |
-| `src/GrimList.Mobile` | MAUI Android frontend and platform adapters. |
-| `tools/GrimList.Data` | Console commands for data inspection, reference packages and targeted repairs. |
-| `tests/GrimList.Tests` | Console regression harness using Core directly. |
-| `scripts` | Additional reference-building and export/attachment verification tools. |
-| `samples` | Historical demonstration data, imported only when explicitly chosen. |
-| `pictureReferences` | UI design references. |
-| `.local` | Launcher database, downloaded sources and generated local checks. |
-| `artifacts` | Build and diagnostic outputs from development. |
+## Components
 
-Both frontends use Application and the same Core assembly. Persistence accepts an injected SQLite provider. Core has no WPF or native SQLite dependency and embeds two edition-specific core-stratagem JSON resources. The desktop/shared projects require no external NuGet packages; Mobile references MAUI Controls.
+| Component | Responsibility | References |
+| --- | --- | --- |
+| `GrimList.Core` | Models, source interpretation, pricing, rule evaluation, export serialization. | None |
+| `GrimList.Platform` | Contracts for repository, SQLite, files, paths, clipboard, sharing and PDF. | Core |
+| `GrimList.Persistence` | SQLite schema, migrations, snapshot formats and `ArmyStore`. | Platform |
+| `GrimList.Application` | Editing session, undo/redo, imports, acquisition, bundled catalogues, recovery, battles. | Platform, Persistence |
+| `GrimList.Platform.Windows` | Windows SQLite, paths and PDF extraction adapters. | Persistence |
+| `GrimList.Desktop` | WPF windows, input, rendering, dialogs and PDF generation. | Core, Application, Platform.Windows |
+| `GrimList.Mobile` | MAUI Android frontend and platform adapters. | Application, Persistence |
+
+Both frontends use the same Core assembly. Persistence accepts an injected SQLite provider. Core has no WPF or native SQLite dependency. The desktop and shared projects need no external NuGet packages; Mobile references MAUI Controls.
 
 ```mermaid
 flowchart TD
     Sources[Local files or requested downloads] --> Parse[Core parsers and dataset merge]
-    Parse --> Preview[Desktop import preview]
+    Parse --> Preview[Import preview]
     Preview -->|Apply update| Store[ArmyStore and SQLite]
+    Packaged[Packaged catalogue] -->|Once per revision, at startup| Store
     Store --> State[Active dataset and saved army]
     State --> Rules[Core calculations and rule checks]
-    Rules --> UI[WPF roster and reference views]
-    UI -->|Edit roster| Change[Validate proposed change and save]
+    Rules --> UI[WPF and MAUI views]
+    UI -->|Edit roster| Change[ArmySession validates and saves]
     Change --> Store
     State --> Export[Text PDF and ROS exports]
 ```
 
+## Key decisions
+
+| Decision | Reason |
+| --- | --- |
+| One rules engine in Core | Both apps must price and validate a roster the same way. |
+| Save before publishing state | A failed save must not leave the screen ahead of the database. |
+| Preview before apply | A library update can change the total of every saved army. |
+| Immutable library snapshots | Earlier libraries and their provenance stay available. |
+| Unknown is a real state | A missing price or unsupported condition must not look like a valid zero or an allowed choice. |
+| Recovery pinned to source hashes | Older libraries can be repaired without guessing. |
+| No server | Everything works offline; battles are linked by QR code or copied text. |
+
 ## Startup and application state
 
-[`App.xaml.cs`](../src/GrimList.Desktop/App.xaml.cs) resolves `--data-dir`, creates `MainWindow` and optionally starts a desktop smoke check. [`MainWindow.xaml.cs`](../src/GrimList.Desktop/MainWindow.xaml.cs) selects the Windows repository adapter, constructs the shared `ArmySession`, wires home/setup events and displays the home screen. Closing commits pending fields through the session and disposes the database connection.
+Both apps open their data through `LibraryBootstrap.OpenInstalled`. It takes a lock file, opens `ArmyStore` (which creates or migrates the schema) and installs the packaged catalogue if its `InstallRevision` is newer than the stored one. Armies, battles and earlier snapshots stay in place.
+
+On Windows, [`App.xaml.cs`](../src/GrimList.Desktop/App.xaml.cs) resolves `--data-dir`, opens the library, runs `ReferenceLibraryRecovery.Restore`, creates `MainWindow` and optionally starts a smoke check. [`MainWindow.xaml.cs`](../src/GrimList.Desktop/MainWindow.xaml.cs) constructs the shared `ArmySession`, wires home/setup events and displays the home screen. Closing commits pending fields through the session and disposes the database connection.
+
+On Android, `MauiProgram.cs` registers the platform services and a singleton `MobileWorkspace`, which opens the library in the background and restores the last army. It enables faction loading, so `ArmySession` works on one faction's data instead of the full library.
+
+`LibraryBootstrap.Open` is an older first-run path that stages a new database from the `bootstrap` resource. It remains for the `MainWindow(string)` constructor and developer tools. `CustodesLibraryUpgrade.Restore` has no caller in `src`; only tests and the bundled-data validator use that class.
 
 The interface uses XAML with event-driven code-behind. `MainWindow` is split across partial class files for loadouts, enhancements, leaders, references, effects, menus and errors. It reads the dataset, army, selected entry, history availability and calculated result from `ArmySession`. It rebuilds presentation through `Render`, `RefreshLibrary`, `RefreshDetails` and `RefreshRules`. Flags such as `rendering` prevent UI refresh events from being treated as user edits.
 
@@ -133,7 +151,31 @@ The UI pickers call the same Core rules used by validation. Removing a bodyguard
 
 The desktop's `MainWindow.Effects.cs` keeps the temporary Afflicted-target preview state and labels applied effects. These are display calculations. They do not rewrite imported weapon profiles or saved loadouts, and unsupported effects remain readable rule text.
 
-Play mode changes the layout and selected-equipment projection. It is not a battle simulation or battle-state persistence layer.
+Play mode changes the layout and selected-equipment projection. It does not store battle state; the battle tracker below does.
+
+## Library recovery and caches
+
+When a session loads a library, `ArmySession` applies a series of source-pinned repairs: references, enhancement eligibility, effective datasheets, detachment metadata and equipment prices. Each one acts only when edition, source hash and identity match the bundled evidence. Ambiguous matches stay unresolved.
+
+Derived data is cached under `derived-cache` in the data directory and can always be rebuilt:
+
+- `FactionLibrary` stores per-faction shards, so Android does not load the full library for each edit. It keeps recent manifests and any that a reader still holds.
+- `ImportProjection` prepares those shards inside the import transaction. If preparation fails, the import rolls back.
+- Summary and recovery projections avoid repeating work on the home screen and at startup.
+
+A cache is valid for one library revision and one set of contracts. [`LibraryRecoveryVersion`](../src/GrimList.Application/LibraryRecoveryVersion.cs) combines manual contract strings with resource hashes that `Directory.Build.targets` adds at build time. Changing an interpretation without raising its contract leaves stale caches in use.
+
+## Effective rules evaluation
+
+The static class `EffectiveDatasheets` in Core applies conditional rules to every entry until the result is stable (`EffectiveRosterEvaluation.cs`). Its incremental part (`EffectiveRosterIncremental.cs`) reuses results for entries that an edit cannot affect, using dependencies from `RuleDependencies`. Unknown dependencies, other context changes or a failure to converge fall back to a full evaluation. Pricing and army validation always run in full.
+
+`CompiledRuleText` caches the static interpretation of rule text only. Anything that depends on the roster is decided at evaluation time. See [conditional rules](conditional-rule-evaluation.md) and [effective datasheets](effective-datasheets.md).
+
+## Battle tracker and exchange
+
+`BattleRecord` holds two players, five rounds, missions, scores and command points, with a snapshot of the army and rules. `BattleStore` saves one JSON file per battle. Editing the army later does not change the battle.
+
+`BattleExchange` links two devices without a network. The host creates an invitation, the guest returns a response, and hashes tie the two together. `BattleQr` turns a packet into a `grimlist://battle/` link and QR code. Packets carry only player name, faction and disposition, plus identifiers. Each device then keeps its own scores. See [battle-tracker.txt](battle-tracker.txt) and [battle-exchange.txt](battle-exchange.txt).
 
 ## Import and export boundaries
 
@@ -155,4 +197,4 @@ Exports calculate validation from the supplied army and dataset. They do not sil
 | Saved data or update behavior | `ArmyStore`, `ArmySession`, `LibraryWorkflow` and `DatasetMerge`. |
 | Export mismatch | The format-specific exporter and corresponding Core/desktop export checks. |
 
-Use [Development and testing](development.md) for the commands and existing checks associated with these areas.
+Use [Testing](testing.md) for the checks associated with these areas, [Development](development.md) for setup, and [Conventions](conventions.md) for the rules a change must follow.

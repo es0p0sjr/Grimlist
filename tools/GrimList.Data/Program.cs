@@ -1,6 +1,48 @@
 using GrimList.Core;
 using System.Security.Cryptography;
 
+if (args is ["replay-wahapedia-stratagems", var exports, var replayBackup, var destination])
+{
+    await WahapediaRefreshCli.Replay(exports, replayBackup, destination);
+    return;
+}
+
+if (args is ["export-library", var database, var output])
+{
+    using var connection = new GrimList.Platform.Windows.WindowsSqliteConnection(Path.GetFullPath(database), readOnly: true);
+    var portable = GrimList.Persistence.LibraryPreservation.ReadActive(connection);
+    // Compact JSON stays within the mobile document limit; no BSData parser is needed to restore it.
+    var json = new System.Text.Json.JsonSerializerOptions(DataJson.Options) { WriteIndented = false };
+    var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(portable, json);
+    if (bytes.Length > GrimList.Application.LibraryWorkflow.MaximumDocumentBytes)
+        throw new InvalidDataException("Library exceeds the apps' document limit; no incomplete export written.");
+    var replay = System.Text.Json.JsonSerializer.Deserialize<Dataset>(bytes, json)!;
+    replay.Validate();
+    if (!bytes.AsSpan().SequenceEqual(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(replay, json)))
+        throw new InvalidDataException("Library JSON round trip changed content.");
+    using (var file = new FileStream(output, FileMode.CreateNew, FileAccess.Write)) file.Write(bytes);
+    Console.WriteLine($"Preserved {portable.Units.Count} units, {portable.Detachments?.Count ?? 0} detachments, {portable.ReferenceCards?.Count ?? 0} references; {bytes.Length} bytes; SHA256 {Convert.ToHexString(SHA256.HashData(bytes))}");
+    return;
+}
+
+if (args is ["verify-library", var libraryFile, var isolatedDirectory])
+{
+    if (Directory.Exists(isolatedDirectory)) throw new InvalidDataException("Verification requires a new disposable directory.");
+    using var store = WindowsServices.OpenStore(isolatedDirectory);
+    var workflow = new GrimList.Application.LibraryWorkflow(store);
+    using var document = new GrimList.Platform.PickedDocument(Path.GetFileName(libraryFile), File.OpenRead(libraryFile));
+    var expected = DataJson.Read<Dataset>(File.ReadAllText(libraryFile));
+    var parsed = await workflow.ReadDocumentAsync(document, expected.Source.Edition);
+    if (DataJson.Write(expected) != DataJson.Write(parsed.Dataset)) throw new InvalidDataException("Public document import changed content.");
+    var preview = workflow.Prepare(parsed.Dataset, ImportLayer.Profiles);
+    workflow.Apply(preview);
+    var restored = store.LoadDataset() ?? throw new InvalidDataException("Restore failed.");
+    if (DataJson.Write(ReferenceModel.ExportDataset(restored)) != DataJson.Write(ReferenceModel.ExportDataset(preview.Dataset)))
+        throw new InvalidDataException("Persisted restore differs from reviewed preview.");
+    Console.WriteLine($"Offline document parse, preview, apply and reload passed: {restored.Units.Count} units. Recovery/merge changes: {DataJson.Write(expected) != DataJson.Write(preview.Dataset)}");
+    return;
+}
+
 if (args.Length > 0 && args[0] == "references")
 {
     Environment.ExitCode = await ReferenceAcquisitionCli.Run(args[1..]);

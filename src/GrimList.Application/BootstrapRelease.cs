@@ -8,7 +8,10 @@ namespace GrimList.Application;
 
 public sealed record BootstrapManifest(string ReleaseId, int FormatVersion, int DatasetSchemaVersion,
     int DatabaseSchemaVersion, string Sha256, int ContentBytes, int Units, int Factions, int Detachments,
-    int ReferenceCards, string InputSha256);
+    int ReferenceCards, string InputSha256)
+{
+    public int InstallRevision { get; init; }
+}
 
 /// <summary>A neutral library only: no database, armies, settings or source archives.</summary>
 public sealed record BootstrapRelease(BootstrapManifest Manifest, Dataset Dataset)
@@ -25,8 +28,7 @@ public sealed record BootstrapRelease(BootstrapManifest Manifest, Dataset Datase
 
     public static BootstrapRelease Read(Stream manifestStream, Stream compressedDataset)
     {
-        var manifest = JsonSerializer.Deserialize<BootstrapManifest>(manifestStream, DataJson.Options)
-            ?? throw new InvalidDataException("The bootstrap manifest is empty.");
+        var manifest = ReadManifest(manifestStream);
         if (manifest.FormatVersion != 1 || manifest.DatabaseSchemaVersion is < 1 or > ArmyStore.SchemaVersion
             || manifest.DatasetSchemaVersion is < 1 or > 4 || string.IsNullOrWhiteSpace(manifest.ReleaseId))
             throw new InvalidDataException("This bundled library is incompatible with this version of GrimList.");
@@ -40,7 +42,7 @@ public sealed record BootstrapRelease(BootstrapManifest Manifest, Dataset Datase
         // Check the envelope before typed deserialization can silently ignore private data.
         using (var json = JsonDocument.Parse(bytes))
         {
-            string[] fields = ["Source", "Units", "Game", "Detachments", "ReferenceCards", "ReferenceOnly", "SchemaVersion", "ReferenceCoverage", "FactionContexts", "RulesPacks"];
+            string[] fields = ["Source", "Units", "Game", "Detachments", "ReferenceCards", "ReferenceOnly", "SchemaVersion", "ReferenceCoverage", "FactionContexts", "RulesPacks", "DetachmentSources"];
             if (json.RootElement.EnumerateObject().Any(p => !fields.Contains(p.Name)))
                 throw new InvalidDataException("The bootstrap must contain only library data.");
         }
@@ -50,6 +52,10 @@ public sealed record BootstrapRelease(BootstrapManifest Manifest, Dataset Datase
         release.Validate();
         return release;
     }
+
+    internal static BootstrapManifest ReadManifest(Stream stream) =>
+        JsonSerializer.Deserialize<BootstrapManifest>(stream, DataJson.Options)
+        ?? throw new InvalidDataException("The bootstrap manifest is empty.");
 
     public void Validate()
     {

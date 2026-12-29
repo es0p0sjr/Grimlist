@@ -118,6 +118,29 @@ void Test(string name, Action action)
 }
 void Equal<T>(T expected, T actual) { if (!Equals(expected, actual)) throw new Exception($"Expected {expected}; got {actual}"); }
 void Reject(Action action) { try { action(); } catch (InvalidDataException) { return; } throw new Exception("Invalid import was accepted"); }
+if (args.Contains("--library-source-links-only")) { LibrarySourceLinkChecks.Run(Test, root); Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
+if (args.Contains("--published-points-only")) { PublishedPointsChecks.Run(Test, root); Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
+if (args.Contains("--packaged-library-only")) { BootstrapChecks.RunPackaged(Test, root); Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
+var custodesInput = Array.IndexOf(args, "--custodes-upgrade-input");
+CustodesUpgradeChecks.Run(Test, root, custodesInput >= 0 ? args[custodesInput + 1] : null);
+if (args.Contains("--custodes-upgrade-only")) { Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
+IncludedLibraryChecks.Run(Test, root);
+if (args.Contains("--included-library-only")) { BootstrapChecks.Run(Test, root); Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
+if (args.Contains("--reference-conflicts-only") || args.Contains("--reference-identity-only"))
+{
+    GenericReferenceChecks.Run(Test, root, args);
+    StratagemRefreshChecks.Run(Test, root);
+    if (!args.Contains("--reference-identity-only")) SpaceMarineStratagemChecks.Run(Test, root);
+    Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1;
+}
+if (args.Contains("--bsdata-network-only"))
+{
+    BsDataChecks.Run(Test, root);
+    AllArmyChecks.Run(Test, root);
+    MfmPointsChecks.Run(Test, root);
+    BsDataNetworkChecks.Run(Test, root);
+    Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1;
+}
 if (args.Contains("--import-evaluation-only"))
 {
     ImportEvaluationOptimizationChecks.Run(Test, root);
@@ -153,6 +176,7 @@ if (args.Contains("--startup-revisions-only"))
 CompiledRuleChecks.Run(Test);
 if (args.Contains("--compiled-rules-only")) { Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
 StratagemRefreshChecks.Run(Test, root);
+LibrarySourceLinkChecks.Run(Test, root);
 if (args.Contains("--stratagem-refresh-only")) { Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
 NestedDetachmentChecks.Run(Test, root);
 if (args.Contains("--nested-detachments-only")) { Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
@@ -286,6 +310,7 @@ if (args.Contains("--playtester-only")) { Console.WriteLine($"Artifacts: {root}"
 EffectiveDatasheetChecks.Run(Test, root);
 if (args.Contains("--effective-only")) { Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
 BootstrapChecks.Run(Test, root);
+BootstrapChecks.RunPackaged(Test, root);
 EnhancementEvidenceChecks.Run(Test);
 if (args.Contains("--bootstrap-only"))
 {
@@ -586,6 +611,7 @@ Test("403, cancellation, redirects and a failed second faction leave the databas
 });
 
 BsDataChecks.Run(Test, root);
+BsDataNetworkChecks.Run(Test, root);
 CerastusChecks.Run(Test);
 PricingRepairChecks.Run(Test, root);
 PricingPatternChecks.Run(Test);

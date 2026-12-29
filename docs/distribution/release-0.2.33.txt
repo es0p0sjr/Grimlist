@@ -1,0 +1,89 @@
+GrimList 0.2.33 - Android download import deadline fix, 2026-11-08
+
+Reason
+The exact 0.2.32 APK reached White Scars (35/36) during local catalogue parsing
+then displayed "Import cancelled" before review, roughly ten minutes into the
+attempt. Android's DownloadLibrary imposed a ten-minute deadline on the entire
+download/parse/preview operation. See android-bsdata-cancellation-2026-11-08.txt.
+
+Change
+DownloadLibrary now uses a user-controlled CancellationTokenSource with no
+whole-operation deadline. This covers both the menu download action and Manage
+data's Download data action. Cancel/Back still cancel the same token; preview
+still completes before any Apply operation. A cancellation exception without
+user cancellation is converted to a timeout error and recorded through the
+existing error handler instead of being labelled "Import cancelled".
+
+BSData/MFM-mirror requests retain their bounded retries and two-minute request
+budgets; reference requests retain their 30-second budget. OfficialMfmClient
+now bounds body reads and the redirect chain by HttpClient.Timeout (120 seconds
+in production), because ResponseHeadersRead alone times only response headers.
+Its token remains linked to user cancellation. This preserves bounded network
+work for the alternate provider using the same Android download action.
+
+No parser, bundled rules, persistence or Apply behavior changed. Separate
+local-file/reference-import/price-repair operations retain their existing
+deadlines. Windows import UI is unchanged; Windows installers remain 0.2.29.
+Shared/Android version 0.2.33; Android version code 34.
+
+Verification
+All 47 focused checks passed, zero failures. The shared/test Debug build had
+zero warnings/errors. A new stalled-response regression verifies official-MFM
+body timeouts independently of user cancellation and checks no cache was
+written. Existing checks cover BSData retry bounds, partial bodies, real socket
+closure, provenance, cancellation and import preservation. The successful
+wrapper removed its synthetic test directory. No full regression was run.
+
+Delivery and physical acceptance
+APK: artifacts/builds/android/0.2.33/GrimList-Android-0.2.33.apk
+Bytes: 109,869,189
+SHA-256: 9ba88c7dfd40f8afbe72d649f5a16f8569ac3af7330768727331325dc8ccede4
+Certificate SHA-256:
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+
+Publisher candidate gates passed: 2,695 enhancement cards, 36 army-rule
+factions, explicit equipment-price/unknown coverage. Packaging emitted the
+known stale-symbol warnings; the APK contains no PDBs. Both ABI startup-binding
+checks passed. The standard publisher removed superseded canonical Android
+0.2.32 output only after candidate validation. All 16 retention checks passed.
+
+All 19 package/physical-phone checks passed. The exact APK updated the Redmi
+(22101316UG, serial kjuoaevc95hagaz9) from 0.2.32/code 33 to 0.2.33/code 34 with
+adb install -r. appId 10349 and firstInstallTime 2026-11-08 12:40:59 were retained.
+Installed hash matched delivery; cold launch passed (COLD, Status ok,
+TotalTime 1782 ms), UI became interactive, and the app remained running.
+
+Live download started manually by the user because Android still denies ADB
+input injection. On-device UI samples (EET) recorded Aeldari (4/36) at 16:36:06,
+White Scars (35/36) at 16:43:57, World Eaters (36/36) at 16:44:19, reference
+refresh at 16:45:05, preview merge at 16:45:27 and Review import at 16:45:50.
+The exact start tap was not instrumented; do not claim this sampled interval
+alone proves more than ten minutes elapsed. Download-to-review succeeded.
+
+Review displayed revision 11ad64c81c058e5deeccd1cb23e64a972029c7b0, date 2026-11-06,
+2,334 units, 2,028 price changes, 0 affected armies, 7,468 changes and 5,159
+warnings. It reported 1,178 incoming matching-edition stratagem cards and 1,880
+in the resulting library; those counts do not prove complete/current coverage.
+
+The user then reported Apply update could not be tapped. ADB confirmed
+apply-library enabled=false and the visible reason: "Conflicting reference
+sources: cancel and resolve the source selection before importing again."
+LibraryPreview.CanApply rejects Conflict reference changes and Apply repeats
+that guard. The timer issue is fixed, but a separate reference-merge conflict
+still blocks applying this live update. Do not claim end-to-end update success.
+No Apply action was taken; the installed library remains unchanged.
+
+Conflict investigation is pending the user expanding Reference changes and
+matching: remote taps remain denied. Downloading the exact archive on the host
+failed at the configured proxy. An offline diagnostic over bundled data and
+cached October reference pages produced 1,136 parsed cards and zero conflicts
+(eleven chapter contexts rejected the cached page's faction/edition evidence).
+This did not reproduce or identify the phone's November-source conflict.
+The temporary diagnostic entry point and its empty result file were removed.
+
+Evidence
+artifacts/distribution-evidence/release-0.2.33-network.log
+artifacts/distribution-evidence/release-0.2.33-android.log
+artifacts/distribution-evidence/release-0.2.33-apk/results.json
+artifacts/distribution-evidence/release-0.2.33-apk/live-download.txt
+artifacts/distribution-evidence/release-0.2.33-apk/review.png

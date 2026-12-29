@@ -2,6 +2,7 @@ using System.IO;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
+using GrimList.Application;
 using GrimList.Core;
 using Microsoft.Win32;
 
@@ -13,6 +14,9 @@ public partial class ImportWindow : Window
     private LibraryPreview? prepared;
     private Dataset? preview;
     private Dataset? loadedSource;
+    private Dataset? includedSource;
+    private PublishedPointsRelease? pointsUpdate;
+    private string pointsOrigin = "";
     private readonly Func<IProgress<string>, Task>? refreshLibrary;
     private bool busy, committed, closeRequested, readDocumentMetadata;
     private readonly HashSet<string> editedSourceFields = [];
@@ -31,7 +35,7 @@ public partial class ImportWindow : Window
         communityLayer = initialLayer ?? ImportLayer.Combined;
         PreviewGrid.RowHeight = 48;
         FallbackFaction.ItemsSource = new[] { "Auto-detect" }.Concat(MfmImporter.Factions); FallbackFaction.SelectedIndex = 0;
-        Provider.SelectedIndex = 0;
+        Provider.SelectedIndex = downloadOnOpen ? (edition == "10" ? 3 : 0) : 1;
         DownloadEdition.SelectedIndex = edition == "10" ? 0 : 1;
         SetProvider(this, new SelectionChangedEventArgs(ComboBox.SelectionChangedEvent, new List<object>(), new List<object>()));
         LayerPicker.SelectedIndex = (int)(initialLayer ?? ImportLayer.Points);
@@ -46,7 +50,9 @@ public partial class ImportWindow : Window
         };
         if (downloadOnOpen) ContentRendered += (_, _) => DownloadPoints(this, new RoutedEventArgs());
     }
-    private bool Community => Provider.SelectedIndex == 0;
+    private bool Published => Provider.SelectedIndex == 0;
+    private bool Included => Provider.SelectedIndex == 1;
+    private bool Community => Provider.SelectedIndex != 2;
     private async void RepairMissingPoints(object sender, RoutedEventArgs e)
     {
         if (busy || committed) return;
@@ -60,6 +66,7 @@ public partial class ImportWindow : Window
         DownloadFaction.ItemsSource = Community ? new[] { "All armies" } : new[] { "All factions" }.Concat(MfmImporter.Factions);
         DownloadFaction.SelectedIndex = 0;
         DownloadEdition.Visibility = Community ? Visibility.Visible : Visibility.Collapsed;
+        DownloadButton.Content = Published ? "Check for points update" : Included ? "Use included library" : "↓ Download data";
     }
     private SourceInfo Source => new(SourceName.Text.Trim(), VersionBox.Text.Trim(), DateBox.Text.Trim(), UrlBox.Text.Trim(), Edition: EditionBox.Text.Trim(), ContentHash: downloadedSource?.ContentHash ?? "");
     private ImportLayer Layer => (ImportLayer)Math.Max(0, LayerPicker.SelectedIndex);
@@ -72,6 +79,7 @@ public partial class ImportWindow : Window
         downloadedSource = null;
         if (sender == RawText)
         {
+            pointsUpdate = null;
             readDocumentMetadata = true; editedSourceFields.Clear();
             loadedSource = null;
             downloadWarnings = [];
@@ -97,7 +105,9 @@ public partial class ImportWindow : Window
         this.busy = busy;
         var editable = !busy && !committed;
         RepairButton.IsEnabled = DownloadButton.IsEnabled = BrowseButton.IsEnabled = PreviewButton.IsEnabled = RawText.IsEnabled = LayerPicker.IsEnabled = CompleteFaction.IsEnabled = DownloadFaction.IsEnabled = editable;
-        foreach (var box in new[] { SourceName, VersionBox, DateBox, UrlBox, EditionBox }) box.IsEnabled = editable;
+        WahapediaButton.IsEnabled = IncludedStratagemsButton.IsEnabled = UrlDownloadButton.IsEnabled = DownloadUrlBox.IsEnabled = editable;
+        LayerPicker.IsEnabled = CompleteFaction.IsEnabled = editable && pointsUpdate == null;
+        foreach (var box in new[] { SourceName, VersionBox, DateBox, UrlBox, EditionBox }) box.IsEnabled = editable && pointsUpdate == null;
         FallbackFaction.IsEnabled = Provider.IsEnabled = DownloadEdition.IsEnabled = editable;
         StopButton.Visibility = busy && downloadCancellation != null ? Visibility.Visible : Visibility.Collapsed;
         StopButton.IsEnabled = downloadCancellation?.IsCancellationRequested != true;
@@ -131,7 +141,54 @@ public partial class ImportWindow : Window
         SetMetadata(dataset.Source); downloadedSource = dataset.Source; downloadWarnings = warnings;
         RawText.Visibility = Visibility.Collapsed;
         LoadedSourceText.Visibility = Visibility.Visible;
-        LoadedSourceText.Text = $"{dataset.Source.Name}\n{dataset.Units.Count} units loaded.\n\nPreview the changes before applying this source.";
+        var contents = dataset.RulesPacks?.SingleOrDefault(pack => pack.Id == WahapediaStratagemExport.PackId) is { } stratagems
+            ? $"{stratagems.Cards.Count:N0} stratagem cards"
+            : $"{dataset.Units.Count} units loaded.";
+        LoadedSourceText.Text = $"{dataset.Source.Name}\n{contents}\n\nPreview the changes before applying this source.";
+    }
+    private async void RefreshWahapedia(object sender, RoutedEventArgs e)
+    {
+        if (busy || committed) return;
+        await (PendingOperation = LoadLinkedSourceAsync(token => workflow.DownloadWahapediaStratagemsAsync(token), "Wahapedia stratagem download"));
+    }
+
+    private async void DownloadFromUrl(object sender, RoutedEventArgs e)
+    {
+        if (busy || committed) return;
+        var link = DownloadUrlBox.Text;
+        var edition = SelectedEdition;
+        await (PendingOperation = LoadLinkedSourceAsync(
+            token => workflow.DownloadSourceLinkAsync(link, edition, StageProgress(), token), "Source URL download"));
+    }
+
+    private async void UseIncludedStratagems(object sender, RoutedEventArgs e)
+    {
+        if (busy || committed) return;
+        await (PendingOperation = LoadLinkedSourceAsync(workflow.ReadIncludedStratagemsAsync, "Included offline export"));
+    }
+
+    private async Task LoadLinkedSourceAsync(Func<CancellationToken, Task<ImportPreview>> read, string label)
+    {
+        using var cancellation = new CancellationTokenSource();
+        downloadCancellation = cancellation;
+        ClearPreview();
+        pointsUpdate = null;
+        SetBusy(true);
+        Stage("Reading the selected source…");
+        try
+        {
+            var imported = await read(cancellation.Token);
+            SetLoadedSource(imported.Dataset, imported.Warnings);
+            LayerPicker.SelectedIndex = imported.Dataset.ReferenceOnly
+                || imported.Dataset.Units.All(unit => unit.Options.Count == 0) ? (int)ImportLayer.Profiles
+                : imported.Dataset.Units.All(unit => unit.Profile == null) ? (int)ImportLayer.Points : (int)communityLayer;
+            CompleteFaction.IsChecked = false;
+            FileLabel.Text = label;
+            await PreparePreviewAsync(cancellation.Token);
+        }
+        catch (OperationCanceledException) { Summary.Text = "Source load cancelled or timed out."; }
+        catch (Exception ex) { Summary.Text = "Source could not be loaded. " + ex.Message; }
+        finally { downloadCancellation = null; SetBusy(false); }
     }
     private async void DownloadPoints(object sender, RoutedEventArgs e) { if (!busy) await (PendingOperation = DownloadAsync()); }
     private async Task DownloadAsync()
@@ -139,10 +196,36 @@ public partial class ImportWindow : Window
         if (busy || committed) return;
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(10)); downloadCancellation = cancellation;
         ClearPreview();
+        if (pointsUpdate != null) loadedSource = null;
+        pointsUpdate = null;
         SetBusy(true);
         Stage("Downloading data · Connecting to the source…");
         try
         {
+            if (Published)
+            {
+                if (SelectedEdition != "11") throw new InvalidDataException("The GrimList points package is for 11th edition.");
+                var (release, origin) = await LibraryWorkflow.ReadPublishedPointsAsync(StageProgress(), cancellation.Token);
+                var input = new Dataset(release.Source, release.Units.Select(u =>
+                    new UnitDefinition(u.Faction, u.Name, u.Options, Id: u.Id, PointsSource: u.PointsSource)).ToList());
+                SetLoadedSource(input, []);
+                pointsUpdate = release; pointsOrigin = origin;
+                LayerPicker.SelectedIndex = (int)ImportLayer.Points; CompleteFaction.IsChecked = false;
+                FileLabel.Text = origin;
+                await PreparePreviewAsync(cancellation.Token);
+                return;
+            }
+            if (Included)
+            {
+                Stage("Reading the included offline GrimList library…");
+                var included = await LibraryWorkflow.ReadIncludedAsync(SelectedEdition, cancellation.Token);
+                SetLoadedSource(included.Dataset, included.Warnings);
+                includedSource = included.Dataset;
+                LayerPicker.SelectedIndex = (int)communityLayer; CompleteFaction.IsChecked = false;
+                FileLabel.Text = "Included GrimList library · offline";
+                await PreparePreviewAsync(cancellation.Token);
+                return;
+            }
             var progress = StageProgress();
             var downloaded = await workflow.DownloadAsync(Community, SelectedEdition,
                 DownloadFaction.SelectedIndex == 0 ? null : (string)DownloadFaction.SelectedItem, progress, cancellation.Token);
@@ -166,6 +249,7 @@ public partial class ImportWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(10)); downloadCancellation = cancellation;
         ClearPreview();
+        pointsUpdate = null;
         SetBusy(true);
         try
         {
@@ -197,7 +281,7 @@ public partial class ImportWindow : Window
         var result = await workflow.ReadDocumentAsync(document, SelectedEdition, StageProgress(), cancellation);
         cancellation.ThrowIfCancellationRequested();
         SetLoadedSource(result.Dataset, result.Warnings);
-        LayerPicker.SelectedIndex = communityLayer == ImportLayer.Profiles || result.Dataset.ReferenceOnly || result.Dataset.RulesPacks is { Count: > 0 }
+        LayerPicker.SelectedIndex = communityLayer == ImportLayer.Profiles || result.Dataset.ReferenceOnly
             || result.Dataset.Units.All(u => u.Options.Count == 0) ? 1 : (int)communityLayer;
     }
     internal async Task LoadCommunity(List<BsDataDocument> documents, byte[] bytes)
@@ -245,8 +329,12 @@ public partial class ImportWindow : Window
         }
         if (layer == ImportLayer.Profiles && parsed.Dataset.Units.Count > 0 && parsed.Dataset.Units.All(u => u.Profile == null))
             throw new InvalidDataException("This file contains only points. Download BSData or choose the original catalogue ZIP; a points-only cache cannot supply datasheets.");
-        var candidate = await workflow.PrepareAsync(parsed.Dataset, layer, CompleteFaction.IsChecked == true,
-            downloadWarnings.Concat(parsed.Warnings).ToList(), cancellation, StageProgress());
+        var candidate = pointsUpdate is { } release
+            ? await workflow.PreparePublishedPointsAsync(release, pointsOrigin, cancellation)
+            : await workflow.PrepareAsync(parsed.Dataset, layer, CompleteFaction.IsChecked == true,
+                downloadWarnings.Concat(parsed.Warnings).ToList(), cancellation, StageProgress(),
+                referencePreference: incoming != null && ReferenceEquals(incoming, includedSource)
+                    ? ReferenceConflictResolution.UseIncoming : null);
         cancellation.ThrowIfCancellationRequested();
         Stage("Preparing changes · Building the review…");
         var rows = await Task.Run(() => candidate.Dataset.Units.SelectMany(u => (u.Options.Count > 0 ? u.Options : [new PointOption(0, 0)]).Select(o => new
@@ -281,6 +369,8 @@ public partial class ImportWindow : Window
                 ChangesList.ItemsSource = descriptions.Select(d => new { Description = d });
             }
             Warnings.Text = string.Join("\n", prepared.Warnings.Concat(impacted.Select(a => $"{a.Name}: {a.Before.Total} → {a.After.Total} / {a.Limit} pts{(a.After.Complete ? "" : " · incomplete")}{(a.After.Total > a.Limit ? " · OVER LIMIT" : "")}" )).Distinct());
+            if (ReferenceEquals(incoming, includedSource) && prepared.ReferenceResolutions.Count > 0)
+                Summary.Text += $"\nThe included library supplies {prepared.ReferenceResolutions.Count} conflicting reference scopes. Review before applying.";
             Tabs.SelectedIndex = 1;
         }
         catch { ClearPreview(); throw; }

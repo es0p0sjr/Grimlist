@@ -150,7 +150,7 @@ static class BsDataChecks
             {
                 calls.Add(request.RequestUri!.AbsoluteUri);
                 return new(HttpStatusCode.OK) { Content = request.RequestUri.Host == "api.github.com"
-                    ? new StringContent(DataJson.Write(new { sha, commit = new { committer = new { date = "2026-09-01T12:00:00Z" } } }))
+                    ? new StringContent(DataJson.Write(new[] { new { sha, commit = new { committer = new { date = "2026-09-01T12:00:00Z" } } } }))
                     : new ByteArrayContent(Zip()) };
             }));
             var download = new BsDataClient(client).Download("11", Path.Combine(root, "bsdata-download")).GetAwaiter().GetResult();

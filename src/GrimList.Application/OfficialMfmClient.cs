@@ -122,10 +122,14 @@ public sealed class OfficialMfmClient(HttpClient client, IPdfTextExtractor? pdfE
     private async Task<string> Read(Uri uri, CancellationToken cancellation) => Encoding.UTF8.GetString(await ReadBytes(uri, cancellation));
     private async Task<byte[]> ReadBytes(Uri uri, CancellationToken cancellation)
     {
+        // ResponseHeadersRead ends HttpClient's timeout at the headers. Bound
+        // the body and redirect chain too, independently of local import work.
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        request.CancelAfter(client.Timeout);
         for (var redirect = 0; redirect < 5; redirect++)
         {
             if (!PublicOfficial(uri)) throw new InvalidDataException("The download link is not a public Warhammer Community document.");
-            using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellation);
+            using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, request.Token);
             if ((int)response.StatusCode is >= 300 and < 400 && response.Headers.Location != null)
             { uri = new Uri(uri, response.Headers.Location); continue; }
             if (!PublicOfficial(response.RequestMessage?.RequestUri ?? uri)) throw new InvalidDataException("The source redirected outside Warhammer Community.");
@@ -134,9 +138,9 @@ public sealed class OfficialMfmClient(HttpClient client, IPdfTextExtractor? pdfE
             response.EnsureSuccessStatusCode();
             const int limit = 50 * 1024 * 1024;
             if (response.Content.Headers.ContentLength > limit) throw new InvalidDataException("The official document exceeds 50 MB.");
-            using var input = await response.Content.ReadAsStreamAsync(cancellation);
+            using var input = await response.Content.ReadAsStreamAsync(request.Token);
             using var buffer = new MemoryStream(); var chunk = new byte[81920]; int count;
-            while ((count = await input.ReadAsync(chunk, cancellation)) > 0)
+            while ((count = await input.ReadAsync(chunk, request.Token)) > 0)
             {
                 if (buffer.Length + count > limit) throw new InvalidDataException("The official document exceeds 50 MB.");
                 buffer.Write(chunk, 0, count);

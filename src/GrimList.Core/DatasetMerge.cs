@@ -22,7 +22,9 @@ public static class DatasetMerge
     // Combined does both. Supplemental references survive ordinary catalogue updates.
     // Regression coverage for Stratagem retention/layers: StratagemTransferChecks.
     public static ImportPreview Prepare(Dataset? current, Dataset incoming, ImportLayer layer, bool completeFactions = false, bool allowReferenceConflicts = false,
-        IReadOnlyDictionary<string, string>? preferredReferenceSources = null)
+        IReadOnlyDictionary<string, string>? preferredReferenceSources = null,
+        IReadOnlyDictionary<string, ReferenceConflictResolution>? referenceResolutions = null,
+        ReferenceConflictResolution? referencePreference = null)
     {
         var originalIncoming = incoming;
         if (current != null) current = ReferenceData.Normalize(current);
@@ -140,7 +142,9 @@ public static class DatasetMerge
             if (changesPoints) units[id] = MfmPoints.Preserve(previous, units[id], source, warnings);
             Index(units[id]);
         }
-        if (completeFactions && layer != ImportLayer.Profiles)
+        if (completeFactions && layer != ImportLayer.Profiles && originalIncoming.PreserveUnlistedPoints)
+            warnings.Add("This source preserves unlisted unit prices. Complete faction points was ignored.");
+        if (completeFactions && layer != ImportLayer.Profiles && !originalIncoming.PreserveUnlistedPoints)
         {
             var factions = incoming.Units.Select(u => UnitIdentity.Normalize(u.Faction)).ToHashSet();
             foreach (var u in units.Values.ToList().Where(u => factions.Contains(UnitIdentity.Normalize(u.Faction)) && !matched.Contains(u.Key)))
@@ -177,10 +181,14 @@ public static class DatasetMerge
                 .Select(c => layer == ImportLayer.Points ? c : ReferenceModel.Canonical(c, current!.Source))).ToList(),
             SchemaVersion: rulesPacks.Count > 0 ? 3 : 2, ReferenceCoverage: current?.ReferenceCoverage, FactionContexts: (current?.FactionContexts ?? []).Concat(layer == ImportLayer.Points ? [] : incoming.FactionContexts ?? []).GroupBy(c => c.Faction).Select(g => g.Last()).ToList());
         List<ReferenceChange> referenceChanges = [];
+        List<ReferenceConflict> referenceConflicts = [];
+        IReadOnlyDictionary<string, ReferenceConflictResolution> appliedChoices = new Dictionary<string, ReferenceConflictResolution>();
         if (layer != ImportLayer.Points)
         {
-            var references = ReferenceMerge.Prepare(result, incoming, preferredReferenceSources);
+            var references = ReferenceMerge.Prepare(result, incoming, preferredReferenceSources, referenceResolutions, referencePreference);
             referenceChanges = references.Changes;
+            referenceConflicts = references.Conflicts;
+            appliedChoices = references.Resolutions;
             if (references.HasConflicts && !allowReferenceConflicts)
                 throw new InvalidDataException("Reference source conflict: " + string.Join("; ", references.Changes.Where(c => c.Status == "Conflict").Select(c => c.Name + ": " + c.Message)));
             result = result with { ReferenceCards = cards.Values.Where(c => !ReferenceModel.DisplayOnly(c)).Concat(references.Cards).ToList(), ReferenceCoverage = references.Coverage };
@@ -192,7 +200,7 @@ public static class DatasetMerge
         result = SpaceMarineStratagems.Apply(result);
         result = ReferenceData.Normalize(result);
         result.Validate();
-        return new(result, warnings) { ReferenceChanges = referenceChanges };
+        return new(result, warnings) { ReferenceChanges = referenceChanges, ReferenceConflicts = referenceConflicts, ReferenceResolutions = appliedChoices };
     }
 
     private static void CheckEdition(SourceInfo? a, SourceInfo? b, string unit)

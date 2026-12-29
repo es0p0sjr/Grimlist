@@ -189,7 +189,7 @@ internal static class AllArmyChecks
         {
             var zip = Zip(); const string sha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
             using var client = new HttpClient(new Handler(request => request.RequestUri!.Host == "api.github.com"
-                ? new StringContent("{\"sha\":\"" + sha + "\",\"commit\":{\"committer\":{\"date\":\"2026-10-02T12:00:00Z\"}}}")
+                ? new StringContent("[{\"sha\":\"" + sha + "\",\"commit\":{\"committer\":{\"date\":\"2026-10-02T12:00:00Z\"}}}]")
                 : request.RequestUri.AbsolutePath.EndsWith(sha) ? new ByteArrayContent(zip) : throw new Exception("Download not pinned")));
             var result = new BsDataClient(client).Download("11", Path.Combine(root, "all-armies-download")).GetAwaiter().GetResult();
             Check(result.Dataset.Units.Select(u => u.Faction).Distinct().Count() == 6, "Downloader still imports only Death Guard");

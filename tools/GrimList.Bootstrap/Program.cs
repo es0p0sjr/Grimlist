@@ -78,6 +78,16 @@ if (args is ["--build-army-rule-evidence", var archives, var evidencePath])
 }
 if (args is ["--validate-bundled"])
 {
+    IncludedLibraryRelease.ValidatePreservation();
+    CustodesLibraryUpgrade.ReadAccepted();
+    var packaged = PackagedLibraryRelease.Read();
+    var knownPoints = await PublishedPointsRelease.ReadIncludedAsync();
+    if (knownPoints.Units.Any(row => packaged.Dataset.FindUnit(row.Id) is not { } unit
+            || !unit.Options.ToHashSet().SetEquals(row.Options))
+        || packaged.Dataset.ReferenceCards?.Count(card => card.Section == "Stratagems" && card.Details?.Status == "Active") != 2910)
+        throw new InvalidDataException("Packaged catalogue does not contain the accepted December points and stratagems.");
+    Console.WriteLine($"Packaged installer catalogue {packaged.Manifest.ReleaseId} passed verification.");
+    Console.WriteLine("Included independent library integrity/identity preservation passed (reviewed import source, not a certified current bootstrap).");
     ValidateEnhancements(BootstrapRelease.ReadBundled().Dataset);
     ValidateArmyRules(BootstrapRelease.ReadBundled().Dataset);
     var equipmentErrors = EquipmentPriceRecovery.ValidateBundled(BootstrapRelease.ReadBundled().Dataset);

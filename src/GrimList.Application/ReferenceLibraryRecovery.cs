@@ -34,7 +34,8 @@ public static class ReferenceLibraryRecovery
     {
         var current = loaded.Dataset;
         if (current == null || current.Game != "Warhammer 40,000" || current.Source.Edition != "11") return (loaded, false);
-        if (repository.HasLibraryCheck("stratagem-references", RecoveryVersion, loaded.Revision)) return (loaded, false);
+        if (PackagedLibraryRelease.IsActive(repository, loaded.Revision)
+            || repository.HasLibraryCheck("stratagem-references", RecoveryVersion, loaded.Revision)) return (loaded, false);
         var result = Supplement(ArmyRuleLibraryRecovery.Recover(current, repository.DirectoryPath, progress), ReadBundled());
         // Compatibility normalization can undo a proposed addition. Do not persist
         // an identical replacement or churn source snapshots on every startup.
@@ -53,6 +54,7 @@ public static class ReferenceLibraryRecovery
 
     public static Dataset Supplement(Dataset current, Dataset pack)
     {
+        current = ReferenceIdentityRecovery.Apply(current);
         current = DetachmentLifecycle.Apply(current);
         if (current.Game != pack.Game || current.Source.Edition != pack.Source.Edition) return current;
         current = DetachmentCatalogue.Apply(current);

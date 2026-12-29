@@ -245,6 +245,141 @@ internal static class GenericReferenceChecks
             var resolved = ReferenceMerge.Prepare(data, Pack(other), new Dictionary<string, string> { [key] = "other" });
             Check(!resolved.HasConflicts && resolved.Cards.Single(c => c.Details!.Status == "Active").Details!.SourceId == "other", "Explicit resolution failed");
         });
+        test("Stable source-card identity reconciles generated IDs without bypassing scope or owner conflicts", () =>
+        {
+            var old = Card();
+            var current = With(Library(), ReferenceMerge.Prepare(Library(), Pack(old)));
+            var next = old with { Text = "Revised source text.", Details = old.Details! with { Id = "new-generated-id" } };
+            foreach (var status in new[] { "Active", "Stale" })
+            {
+                var baseline = current with { ReferenceCards = [current.ReferenceCards![0] with { Details = current.ReferenceCards[0].Details! with { Status = status } }] };
+                var result = ReferenceMerge.Prepare(baseline, Pack(next));
+                Check(!result.HasConflicts && result.Cards.Single(c => c.Details!.Status == "Active").Text == next.Text
+                    && result.Cards.Single(c => c.Details!.Id == old.Details!.Id).Details!.Status == "Obsolete", "Stable source update blocked or lost history");
+                Check(result.Changes.Any(c => c.Status == "Updated"), "Identity continuation not reported as an update");
+                Check(!ReferenceMerge.Prepare(With(baseline, result), Pack(next)).HasConflicts, "Repeat update conflicts with obsolete history");
+            }
+            var foreign = next with { Details = next.Details! with { SourceId = "different-owner" } };
+            Check(ReferenceMerge.Prepare(current, Pack(foreign)).HasConflicts, "Source-card ID crossed owners");
+            var changedSourceId = next with { Details = next.Details! with { SourceCardId = "different-source-card" } };
+            Check(ReferenceMerge.Prepare(current, Pack(changedSourceId)).HasConflicts, "Logical name alone overwrote a different source card");
+            var duplicates = Pack(next, next with { Details = next.Details! with { Id = "second-generated-id" } });
+            Check(ReferenceMerge.Prepare(current, duplicates).HasConflicts, "Duplicate incoming source identity silently selected");
+            var duplicateInstalled = current with { ReferenceCards = [.. current.ReferenceCards!, old with { Details = old.Details! with { Id = "old-duplicate" } }] };
+            Check(ReferenceMerge.Prepare(duplicateInstalled, Pack(next)).HasConflicts, "Duplicate installed identity silently selected");
+            var otherScope = next with { Detachment = "Beta", Details = next.Details! with { Detachments = [new("Beta", "beta-id")] } };
+            var scoped = ReferenceMerge.Prepare(current, Pack(otherScope));
+            Check(scoped.Cards.Count(c => c.Details!.Status == "Active") == 2, "Source identity replaced a different scope");
+            Check(current.ReferenceCards!.Single().Text == old.Text, "Preview mutated installed input");
+        });
+        test("Reference choices preview both sides, handle changed same-owner IDs, reset, and apply only the selected card", () =>
+        {
+            foreach (var owner in new[] { "fixture", "other" })
+            {
+                using var store = WindowsServices.OpenStore(Path.Combine(root, "reference-choice-" + owner));
+                store.ApplyImport(With(Library(), ReferenceMerge.Prepare(Library(), Pack(Card()))));
+                var saved = DataJson.Write(store.LoadDataset());
+                var workflow = new LibraryWorkflow(store);
+                var incoming = Pack(Card(owner: owner, id: "replacement") with { Text = "Replacement effect." }) with
+                { ReferenceCoverage = [new(owner, "11", Faction: "Faction A", Detachment: "Alpha", State: "Complete", Mode: "CompleteForDetachment", Authoritative: true)] };
+                var preview = workflow.Prepare(incoming, ImportLayer.Profiles);
+                var conflict = preview.ReferenceConflicts.Single();
+                Check(!preview.CanApply && conflict.CanResolve && conflict.Installed.Single().Text == Card().Text
+                    && conflict.Incoming.Text == "Replacement effect.", "Conflict comparison incomplete");
+                var kept = workflow.ResolveReferenceConflictsAsync(preview, [conflict.Key], ReferenceConflictResolution.KeepInstalled).GetAwaiter().GetResult();
+                Check(kept.CanApply && kept.Dataset.ReferenceCards!.Single(c => c.Details!.Status == "Active").Details!.Id == "tactic", "Installed choice lost its card");
+                Check(kept.Dataset.ReferenceCoverage!.Single(c => c.SourceId == owner).State == "Partial", "Mixed scope falsely certified complete");
+                var reset = workflow.ResetReferenceChoicesAsync(kept).GetAwaiter().GetResult();
+                Check(!reset.CanApply && reset.ReferenceConflicts.Count == 1 && reset.ReferenceResolutions.Count == 0, "Reset lost the original incoming conflict");
+                var replaced = workflow.ResolveReferenceConflictsAsync(reset, [conflict.Key], ReferenceConflictResolution.UseIncoming).GetAwaiter().GetResult();
+                Check(replaced.CanApply && replaced.Dataset.ReferenceCards!.Single(c => c.Details!.Status == "Active").Details!.Id == "replacement"
+                    && replaced.Dataset.ReferenceCards!.Single(c => c.Details!.Id == "tactic").Details!.Status == "Obsolete", "Replacement failed to retain obsolete history");
+                Check(saved == DataJson.Write(store.LoadDataset()), "Source choice applied before review");
+                workflow.Apply(replaced);
+                Check(store.LoadDataset()!.ReferenceCards!.Single(c => c.Details!.Status == "Active").Text == "Replacement effect.", "Reviewed choice did not persist");
+            }
+        });
+        test("A reference preference resolves all eligible conflicts in one preview and can switch or reset before apply", () =>
+        {
+            using var store = WindowsServices.OpenStore(Path.Combine(root, "reference-preference"));
+            var current = With(Library(), ReferenceMerge.Prepare(Library(), Pack(Card(), Card("Second tactic", id: "second"))));
+            store.ApplyImport(current);
+            var saved = DataJson.Write(store.LoadDataset());
+            var workflow = new LibraryWorkflow(store);
+            var incoming = Pack(Card(id: "new-first") with { Text = "Downloaded first." },
+                Card("Second tactic", id: "new-second") with { Text = "Downloaded second." }) with
+                { ReferenceCoverage = [new("fixture", "11", Faction: "Faction A", Detachment: "Alpha", State: "Complete", Mode: "CompleteForDetachment", Authoritative: true)] };
+            var preview = workflow.PrepareAsync(incoming, ImportLayer.Profiles,
+                referencePreference: ReferenceConflictResolution.UseIncoming).GetAwaiter().GetResult();
+            Check(preview.CanApply && preview.ReferenceResolutions.Count == 2
+                && preview.ReferenceResolutions.Values.All(v => v == ReferenceConflictResolution.UseIncoming), "Saved preference did not resolve the initial preview");
+            Check(preview.Dataset.ReferenceCards!.Count(c => c.Details!.Status == "Obsolete") == 2, "Downloaded preference lost installed history");
+            var before = ReferenceMerge.EvaluationCount;
+            var kept = workflow.SetReferencePreferenceAsync(preview, ReferenceConflictResolution.KeepInstalled).GetAwaiter().GetResult();
+            Check(ReferenceMerge.EvaluationCount - before == 1, "Preference change rebuilt the merge more than once");
+            Check(kept.CanApply && kept.ReferenceResolutions.Count == 2 && kept.ReferenceResolutions.Values.All(v => v == ReferenceConflictResolution.KeepInstalled)
+                && kept.Dataset.ReferenceCards!.Where(c => c.Details!.Status == "Active").All(c => c.Text == Card().Text)
+                && !kept.Dataset.ReferenceCoverage!.Single().Authoritative, "Switching preference lost hidden choices or certified mixed coverage");
+            var ask = workflow.SetReferencePreferenceAsync(kept, null).GetAwaiter().GetResult();
+            Check(!ask.CanApply && ask.ReferenceConflicts.Count == 2 && ask.ReferenceResolutions.Count == 0, "Ask did not restore original conflicts");
+            var manual = workflow.ResolveReferenceConflictsAsync(ask, [ask.ReferenceConflicts[0].Key], ReferenceConflictResolution.KeepInstalled).GetAwaiter().GetResult();
+            var downloaded = workflow.SetReferencePreferenceAsync(manual, ReferenceConflictResolution.UseIncoming).GetAwaiter().GetResult();
+            Check(downloaded.CanApply && downloaded.ReferenceResolutions.Values.All(v => v == ReferenceConflictResolution.UseIncoming), "Preference left an earlier manual choice behind");
+            Check(saved == DataJson.Write(store.LoadDataset()), "Preference applied without review");
+            workflow.Apply(downloaded);
+            Check(store.LoadDataset()!.ReferenceCards!.Where(c => c.Details!.Status == "Active").All(c => c.Text.StartsWith("Downloaded")), "Reviewed preference did not persist on Apply");
+        });
+        test("Reference preferences retain ambiguity, cancellation and stale-review guards", () =>
+        {
+            using var store = WindowsServices.OpenStore(Path.Combine(root, "reference-preference-guards"));
+            var current = With(Library(), ReferenceMerge.Prepare(Library(), Pack(Card(), Card("Second tactic", id: "second"))));
+            store.ApplyImport(current);
+            var workflow = new LibraryWorkflow(store);
+            var incoming = Pack(Card(id: "new-one") with { Text = "First duplicate" }, Card(id: "new-two") with { Text = "Second duplicate" },
+                Card("Second tactic", id: "new-second") with { Text = "Unambiguous update" });
+            var preview = workflow.Prepare(incoming, ImportLayer.Profiles, referencePreference: ReferenceConflictResolution.UseIncoming);
+            Check(!preview.CanApply && preview.ReferenceConflicts.All(c => !c.CanResolve) && preview.ReferenceResolutions.Count == 1,
+                "Bulk preference selected ambiguous incoming cards or skipped eligible cards");
+            Reject(() => workflow.Apply(preview));
+            Reject(() => workflow.SetReferencePreferenceAsync(preview, (ReferenceConflictResolution)99));
+            try { workflow.SetReferencePreferenceAsync(preview, ReferenceConflictResolution.KeepInstalled, new CancellationToken(true)).GetAwaiter().GetResult(); throw new Exception("Cancelled preference accepted"); }
+            catch (OperationCanceledException) { }
+            store.ApplyImport(current with { Units = [current.Units[0] with { Options = [new(1, 90)] }] });
+            var saved = DataJson.Write(store.LoadDataset());
+            Reject(() => workflow.SetReferencePreferenceAsync(preview, ReferenceConflictResolution.KeepInstalled).GetAwaiter().GetResult());
+            Check(saved == DataJson.Write(store.LoadDataset()), "Stale preference changed storage");
+        });
+        test("Reference choices reject stale libraries, invalid keys, cancellation and ambiguous incoming cards", () =>
+        {
+            using var store = WindowsServices.OpenStore(Path.Combine(root, "reference-choice-guards"));
+            var current = With(Library(), ReferenceMerge.Prepare(Library(), Pack(Card())));
+            store.ApplyImport(current);
+            var workflow = new LibraryWorkflow(store);
+            var other = Card(owner: "other", id: "replacement") with { Text = "Replacement effect." };
+            var preview = workflow.Prepare(Pack(other), ImportLayer.Profiles);
+            var key = preview.ReferenceConflicts.Single().Key;
+            Reject(() => workflow.ResolveReferenceConflictsAsync(preview, ["unreviewed-key"], ReferenceConflictResolution.UseIncoming));
+            Reject(() => workflow.ResolveReferenceConflictsAsync(preview, [key], (ReferenceConflictResolution)99));
+            try { workflow.ResolveReferenceConflictsAsync(preview, [key], ReferenceConflictResolution.UseIncoming, new CancellationToken(true)).GetAwaiter().GetResult(); throw new Exception("Cancelled choice accepted"); }
+            catch (OperationCanceledException) { }
+            var duplicate = workflow.Prepare(Pack(other, other with { Details = other.Details! with { Id = "second", SourceCardId = "second" }, Text = "Different duplicate." }), ImportLayer.Profiles);
+            Check(!duplicate.CanApply && duplicate.ReferenceConflicts.All(c => !c.CanResolve), "Ambiguous incoming cards allowed a choice");
+            Reject(() => workflow.ResolveReferenceConflictsAsync(duplicate, [key], ReferenceConflictResolution.UseIncoming));
+            store.ApplyImport(current with { Units = [current.Units[0] with { Options = [new(1, 90)] }] });
+            var saved = DataJson.Write(store.LoadDataset());
+            Reject(() => workflow.ResolveReferenceConflictsAsync(preview, [key], ReferenceConflictResolution.UseIncoming).GetAwaiter().GetResult());
+            Check(saved == DataJson.Write(store.LoadDataset()), "Stale choice mutated storage");
+        });
+        test("Keeping an installed reference does not remove other old cards or certify incoming completeness", () =>
+        {
+            var current = With(Library(), ReferenceMerge.Prepare(Library(), Pack(Card(), Card("Old sibling", id: "sibling"))));
+            var incoming = Pack(Card(id: "replacement") with { Text = "Replacement" }) with
+            { ReferenceCoverage = [new("fixture", "11", Faction: "Faction A", Detachment: "Alpha", State: "Complete", Mode: "CompleteForDetachment", Authoritative: true)] };
+            var conflict = ReferenceMerge.Prepare(current, incoming).Conflicts.Single();
+            var kept = ReferenceMerge.Prepare(current, incoming, resolutions: new Dictionary<string, ReferenceConflictResolution> { [conflict.Key] = ReferenceConflictResolution.KeepInstalled });
+            Check(!kept.HasConflicts && kept.Cards.Count(c => c.Details!.Status == "Active") == 2
+                && !kept.Coverage.Single().Authoritative && kept.Coverage.Single().ReviewReason != null, "Keep-installed choice removed or certified old cards");
+        });
         test("Partial reference updates retain absent records; complete declarations remove only owned scope", () =>
         {
             var data = Library(); data = With(data, ReferenceMerge.Prepare(data, Pack(Card(), Card("Other", id: "other"), Card("Supplement", owner: "supplement", id: "supplement"))));

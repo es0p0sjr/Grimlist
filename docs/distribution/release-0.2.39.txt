@@ -1,0 +1,131 @@
+GrimList 0.2.39 - Windows Custodes replacement from the accepted data preview
+2026-12-09
+
+The installed Windows library still contained the older nine Custodes
+detachments despite the accepted independent DataLibrary preview having the
+replacement catalogue. The user explicitly requested complete replacement.
+
+Windows startup now recognizes the two known legacy catalogue fingerprints
+(October 2 bundled first-install source and October 7 installed source) and
+replaces only Adeptus Custodes with the accepted working-preview snapshot:
+39 units, 13 detachments, 120 reference records, 13 coverage declarations,
+one faction context and one closed detachment-source scope. The previous
+authoritative snapshot remains in SQLite history. No network is needed.
+
+The active detachments are Null Maiden Vigil, Auric Champions, Lions of the
+Emperor, Might of the Moritoi, Guardians of the Throne, Honoured Companions,
+Grav-Assault Force, Aquilan Shield, Dread Host, Emissaries Imperatus,
+Emperor's Chosen, Shadow Keepers and Solar Watch. Guardians costs 3 DP;
+the other twelve cost 1 DP, matching the accepted preview. The carried
+dispositions, group limits and other rule metadata remain intact.
+
+Shield Host, Talons of the Emperor, Solar Spearhead, Silent Hunters and
+Tharanatoi Hammerblow are retired by the preview's retained source scope.
+They no longer appear as selectable detachments. Removed reference-card
+records remain as tombstones, preserving the preview's history and preventing
+older startup supplements from resurrecting them. This is not new acquisition
+or a claim that every rule has been independently verified as current.
+
+All 34 existing native unit IDs remain. Six display names follow the preview:
+Agamatus Custodians -> Gyrfalcon Jetbike Sodality
+Custodian Guard -> Custodian Guard Sodality
+Prosecutors -> Prosecutor Squad
+Venatari Custodians -> Venatari with Kinetic Destroyers
+Vigilators -> Vigilator Squad
+Witchseekers -> Witchseeker Squad
+The normal storage migration updates those labels while retaining saved army
+and entry IDs, quantities, loadouts, enhancement selections and notes. Saved
+retired detachment selections remain stored and require review. Other faction
+records are preserved. The replacement skips newer/custom profile sources,
+existing closed scopes, other editions and faction rules-pack overrides.
+
+Implementation
+CustodesLibraryUpgrade prepares an explicit faction replacement and commits
+through the existing revision-checked LibraryWorkflow and ArmyStore transaction,
+including read-verified faction-cache preparation. It does not mark a local
+snapshot as an authoritative online BSData download. Only Windows startup calls
+it. Reopening the upgraded library does not replay the replacement.
+
+Resources/bootstrap is unchanged and keeps its stricter candidate gates.
+The full included source and ordinary reviewed imports keep their existing
+behavior. No recovery interpretation contract, database schema, game interpreter
+or online data source changed. Resources/updates/custodes-preview.json.gz is
+reproducible with scripts/Build-CustodesUpgrade.py from a portable preview export.
+Attachment fingerprints are recalculated using the host JSON newline convention,
+matching the existing ArmyStore normalization; rule values are preserved.
+
+Provenance
+Working-preview complete portable export SHA-256:
+154b8cbec91ffc4639b4d60e2822682a6e71a98a87977809f3c64191552b4e58
+Neutral Custodes JSON SHA-256:
+37fa5c87f2b9a2ccee675cd0e869324d1e735a638df7f5d8a5f7eb6040096933
+Neutral JSON 1,017,540 bytes; deterministic gzip 111,996 bytes.
+Only library data is embedded. No saved armies, database or personal timestamps
+are included. Original profile, price, reference and retirement sources remain.
+
+Delivery
+0.2.39/GrimList-0.2.39-win-x64.msi
+SHA-256: 16efa215b9322cbfb1dae38d73e8eeb6d8511b0d4a61361dcc88c8190895edba
+110,080,000 bytes. ProductCode: {DEB06BAB-3A8E-5FBC-993E-45BC5FADA852}.
+Includes private .NET runtime 10.0.10 and the existing per-user upgrade identity.
+Close GrimList, install this MSI, then open GrimList normally. The currently
+running installed app has not been changed by this task. MSI installation and
+upgrade lifecycle have not been executed in this session.
+
+Shared source version advances to 0.2.39; the Android source version/code are
+0.2.39/40 for version consistency. No Android APK was built or installed here;
+the previous delivered Android 0.2.38 remains. No external publication occurred.
+
+Verification evidence
+artifacts/custodes-replacement/windows-publish.log
+artifacts/custodes-replacement/focused-passed.log
+artifacts/custodes-replacement/installed-catalogue-tests.log
+artifacts/custodes-replacement/full-regression.log
+artifacts/custodes-replacement/msi-verification.log
+artifacts/custodes-replacement/msi-verification/
+artifacts/custodes-replacement/final-package-checks.json
+artifacts/custodes-replacement/retention-checks.log
+
+The final verification results and cleanup disposition are recorded below.
+
+All 592 full console regression checks passed (exit 0), including 1,329 selectable
+enhancements / 16,755 eligible bearer-card pairs, the final renamed-unit and all
+thirteen Custodes reference-route checks, persistence, caches, import/recovery,
+undo/redo, export and real PDF extraction. The full run cleaned its own fixture
+.local/tests/d995a365-e16c-461e-a6a5-151ba3c1c617. Focused/full results overlap and
+are not additive. The full build had one transient file-copy retry warning as the
+preceding test process exited; it succeeded without code warnings or errors.
+
+Windows publication passed the bundled integrity, enhancement (2,695 cards),
+army-rule (36 factions) and equipment gates. Its validator build had zero
+warnings/errors. All four migration checks passed against both the first-install
+bootstrap and a read-only export of the actual installed October 7 library.
+They cover exact faction replacement, unrelated-field preservation, saved
+IDs/quantities/loadouts/notes, renamed labels, all thirteen army-reference routes
+through normal faction loading, reopen, retirement, repeated startup and rejection
+of stale previews. The initial focused failures identified the second known legacy
+source and newline-sensitive derived attachment fingerprints; both were fixed.
+
+All 19 MSI checks and all 15 extracted-app native checks passed, including exactly
+thirteen selectable Custodes detachments with the accepted costs, unchanged
+Death Guard 375-point acceptance, validation, army save/reopen and the private
+runtime. These are isolated automated checks, not user-desktop visual acceptance.
+The production user process was left running. No preview GUI was tool-launched.
+All 16 build-retention checks passed. The delivered MSI hash matches its
+canonical installer, and a final independent comparison verified every scoped
+record against the compressed working-preview export after timestamp removal.
+
+Cleanup limitation
+Automatic approval review rejected the path-checked native PowerShell cleanup
+command with "blocked by policy". No alternate deletion was attempted. Retained
+temporary files/folders total 282,571,429 bytes (269.48 MiB):
+artifacts/custodes-replacement/accepted-preview.json          92,110,132
+artifacts/custodes-replacement/installed-before.json          79,395,311
+artifacts/custodes-replacement/reopened-diagnostic.json       38,368,295
+.local/tests/95b594b9-ef84-4eeb-a35d-904ed672ed1d             25,919,488
+.local/tests/4ea65eb4-d427-4aae-9410-51d375b9017b             46,778,203
+Do not retry deleting these through another mechanism. The successful focused,
+installed-copy and extracted-app runs cleaned their own separate disposable data.
+Compressed source exports and read-back hashes remain under
+artifacts/custodes-replacement/evidence for reproducibility. The independent
+project's baselines, evidence, preview data and older blocked paths were untouched.

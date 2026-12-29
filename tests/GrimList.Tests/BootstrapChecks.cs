@@ -10,6 +10,77 @@ using GrimList.Platform.Windows;
 
 internal static class BootstrapChecks
 {
+    public static void RunPackaged(Action<string, Action> test, string root)
+    {
+        var factory = new WindowsSqliteConnectionFactory();
+        var manifest = PackagedLibraryRelease.Manifest;
+        var paths = new WindowsPaths(Path.Combine(root, "packaged-upgrade"));
+        var legacy = new Dataset(new("Legacy test catalogue", "custom", "", "", Edition: "10"),
+            [new("Orks", "Retired fixture", [new(1, 25)])]);
+        var savedArmy = ArmyList.New("Orks") with
+        {
+            Entries = [new("old-entry", legacy.Units[0].NameKey, legacy.Units[0].Name, 1, Notes: "Keep this selection.")]
+        };
+        var context = new EditorContext(savedArmy.Id, "old-entry");
+        void Assert(bool condition, string message) { if (!condition) throw new Exception(message); }
+        string before;
+        using (var store = new ArmyStore(paths.DataDirectory, factory))
+        {
+            store.ApplyImport(legacy);
+            store.Save(savedArmy, context);
+            before = DataJson.Write(store.LoadArmies());
+        }
+        string? revision = null;
+        test("Interrupted installer migration rolls back, then replaces the catalogue and preserves lists", () =>
+        {
+            var failure = new FailingFactory("INSERT OR REPLACE INTO settings VALUES('packaged_library_revision'");
+            try
+            {
+                using var failed = LibraryBootstrap.OpenInstalled(paths, failure);
+                throw new Exception("Injected failure did not interrupt the migration.");
+            }
+            catch (IOException ex) when (ex.Message == "Injected interruption") { }
+            using (var stillOld = new ArmyStore(paths.DataDirectory, factory))
+                Assert(stillOld.LoadDataset()?.Source.Version == legacy.Source.Version && stillOld.InstalledDataRelease == null
+                    && DataJson.Write(stillOld.LoadArmies()) == before, "Interrupted migration changed the active data or saved list.");
+
+            using var store = LibraryBootstrap.OpenInstalled(paths, factory);
+            var dataset = store.LoadDataset()!;
+            var result = store.LoadLibrary();
+            revision = result.Revision;
+            Assert(store.InstalledDataRelease == manifest.ReleaseId && dataset.Units.Count == manifest.Units,
+                "The installed package does not match the shipped revision.");
+            Assert(dataset.FindUnit(legacy.Units[0].NameKey) == null, "Old catalogue records were merged into the package.");
+            Assert(DataJson.Write(store.LoadArmies()) == before && store.LoadContext() == context, "Migration edited a saved list or context.");
+            Assert(!ReferenceLibraryRecovery.RestoreLibrary(store, result).Changed
+                && EnhancementLibraryRepair.RestoreLibrary(store, result).Revision == revision, "Recovery replaced packaged rules.");
+            Assert(dataset.ReferenceCards!.Count(c => c.Section == "Stratagems" && c.Details?.Status == "Active") == 2910,
+                "The active packaged stratagems differ from the accepted export.");
+            using var db = factory.Open(Path.Combine(paths.DataDirectory, "grimlist.db"));
+            Assert(db.Run("SELECT COUNT(*) FROM dataset_snapshots").Single()[0] == "2", "Prior catalogue history was lost.");
+        });
+        test("Same installer revision preserves later manual updates across reopens", () =>
+        {
+            using (var store = LibraryBootstrap.OpenInstalled(paths, factory))
+            {
+                Assert(store.LibraryRevision() == revision, "A second launch imported the bundle again.");
+                var workflow = new LibraryWorkflow(store);
+                var unit = store.LoadDataset()!.Units.Single(u => u.Name == "Captain on Bike" && u.Faction == "Space Marines");
+                var update = new Dataset(new("User fixture points", "later", "", "", Edition: "11"),
+                    [unit with { Options = [new(1, 115)], PointsSource = null }]);
+                workflow.Apply(workflow.Prepare(update, ImportLayer.Points));
+                revision = store.LibraryRevision();
+                var included = LibraryWorkflow.ReadIncludedAsync("11").GetAwaiter().GetResult();
+                var reviewed = workflow.Prepare(included.Dataset, ImportLayer.Combined);
+                Assert(reviewed.CanApply && reviewed.Dataset.FindUnit(unit.Key)!.Options.Single().Points == 110,
+                    "The matching installed stratagem pack blocked a later full catalogue import.");
+            }
+            using var reopened = LibraryBootstrap.OpenInstalled(paths, factory);
+            Assert(reopened.LibraryRevision() == revision && reopened.LoadDataset()!.Source.Version == "later", "Starting again overwrote a manual update.");
+            Assert(DataJson.Write(reopened.LoadArmies()) == before, "An existing unmatched unit was removed from its list.");
+        });
+    }
+
     public static void Run(Action<string, Action> test, string root)
     {
         var factory = new WindowsSqliteConnectionFactory();
@@ -94,7 +165,7 @@ internal static class BootstrapChecks
         {
             Dataset = new Dataset(new("Bootstrap test", "1", "", ""), [new("Test", "Unit", [new(1, 5)])],
                 Detachments: [new("Test", "Detachment")], ReferenceCards: [new("Test", "Army Rules", "Rule", "Text")]),
-            Manifest = release.Manifest with { Units = 1, Factions = 1, Detachments = 1, ReferenceCards = 1 }
+            Manifest = release.Manifest with { DatasetSchemaVersion = 1, Units = 1, Factions = 1, Detachments = 1, ReferenceCards = 1 }
         };
         test("Existing legacy library and existing empty library never bootstrap or alter armies", () =>
         {

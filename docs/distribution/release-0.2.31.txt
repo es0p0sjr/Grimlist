@@ -1,0 +1,79 @@
+GrimList 0.2.31 - Android BSData API-outage fallback, 2026-11-08
+
+Live acceptance FAILED. The phone reached "GitHub API unavailable. Checking
+the repository commit feed...", then displayed "Socket closed". The user
+confirmed the failure. A locally reviewed bug-report preview recorded
+WebException (-2146233088), first technical frame <DoSendAsync>d__131.MoveNext,
+at 2026-11-08T11:28:03.8823022+00:00. No report was uploaded/shared. This native
+transport exception is not HttpRequestException/IOException and escaped the
+shared retry filter. The transport correction is recorded in release-0.2.32.txt.
+
+Evidence
+0.2.30 remained unable to download on the phone: both the user and a read-only
+UI dump showed HTTP 504 during the version lookup, before any archive request.
+The user confirmed the phone and working PC are on the same Wi-Fi. Global
+Android HTTP proxy/private DNS settings were unset. This identifies the stage,
+not the underlying network/server cause. GitHub's status endpoint reported
+operational service when inspected; that does not rule out a route-specific
+problem. Workstation network restrictions prevent a live source-download test.
+
+Changes
+- Shared BSData/MFM revision lookup tries the small API listing twice, then
+  uses https://github.com/<repository>/commits/main.atom for transient API
+  failures. The website feed is a different host from api.github.com.
+- Feed parsing requires Atom XML, an exact requested repository/branch self
+  link, the first entry's full commit SHA, matching repository commit link and
+  a valid update date. It rejects DTDs/external entities, mismatches and invalid
+  first entries instead of silently selecting an older commit.
+- The archive URL still uses that exact SHA. Archive hashing, byte limits,
+  authoritative import validation, caching and preview/apply are unchanged.
+  No moving-branch archive or old local cache substitutes for a fresh revision.
+- Permanent HTTP failures, cancellation and explicit pending Retry-After waits
+  do not trigger website fallback. General archive/feed retries remain bounded
+  to four attempts. Progress and final failures identify API/website/archive.
+- Shared/Android version 0.2.31, code 32: a new version is necessary because
+  0.2.30 was already installed. Same production identity/signing certificate.
+- The phone verifier now puts its temporary UI dump directly in /sdcard;
+  a fresh installation need not create the previously assumed app directory.
+
+Verification and delivery
+All 45 final --bsdata-network-only checks passed with zero failures. Shared/test
+Debug build: zero warnings/errors. This includes API 504 -> website feed ->
+commit-pinned ZIP import, malformed/conflicting/wrong-repository feeds, XML
+entity rejection, permanent failures, server waits, cancellation, partial reads,
+retry exhaustion, all-army import and MFM merge/download compatibility. The
+wrapper removed this successful run's synthetic data.
+
+Standard publisher passed the bundled gates (2,695 enhancement cards, 36 army
+rule factions and equipment price/unknown coverage), production identity,
+signature and both ABI startup bindings. Packaging emitted the known stale
+symbol warnings; the verified APK contains no PDB files. The publisher removed
+superseded canonical Android 0.2.30 after validating its replacement. No new
+full regression is claimed; see 0.2.30's note for the interrupted broader run
+and its policy-blocked cleanup path. The 16 retention checks passed earlier
+in this task; no retention implementation changed afterward.
+
+APK: artifacts/builds/android/0.2.31/GrimList-Android-0.2.31.apk
+Bytes: 109,869,189
+SHA-256: c14f7b9ef7834515a9c5fbcfa5b80ae260a9078695c5e6e06ef0fd8a32c2cfb9
+Certificate SHA-256:
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+
+All 19 package/physical-phone verifier checks passed, exit 0. The exact APK
+updated Redmi 22101316UG (kjuoaevc95hagaz9) from 0.2.30/code 31 to 0.2.31/code 32
+in place. appId 10349 and firstInstallTime 2026-11-08 12:40:59 were preserved.
+ZIP CRC, identity, existing certificate, ARM64/x64, no-PDB, hash sidecar and
+installed APK equality passed. Cold launch passed (COLD, Status ok, TotalTime
+1749 ms); the production UI became interactive and the app remained running.
+This launch timing is not a time-to-usable or network performance measurement.
+Live download acceptance failed as documented above. Package/startup checks
+remain valid; do not equate them or simulated HTTP success with acquisition.
+
+Evidence: artifacts/distribution-evidence/release-0.2.31-network.log,
+release-0.2.31-android.log and release-0.2.31-apk/results.json.
+No packaged rules refresh, saved-army modification or external publication.
+
+Sources
+https://docs.github.com/en/rest/commits/commits
+https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api
+https://www.githubstatus.com/api/v2/status.json

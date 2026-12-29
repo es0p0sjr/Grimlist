@@ -1,0 +1,72 @@
+GrimList 0.2.40 — Windows and Android
+2026-12-13
+
+The 11th-edition Shadow Legion unit picker shows Be'lakor as the only
+eligible Chaos Daemons Epic Hero. Other detachments can still show their
+eligible Epic Heroes. The shared availability check also rejects direct
+attempts to add a restricted unit. Existing rosters retain their saved
+entries and report the restriction during validation.
+
+The Windows build carries forward the 0.2.39 Custodes migration for
+recognized legacy catalogues. Both platforms package the existing first-run
+bootstrap grimlist-11e-2026.10.16.2 and the reviewed offline library
+grimlist-11e-data-2026.12.09.4 from the current source tree. No rules or points
+were acquired during packaging.
+
+Windows x64 includes the private .NET Desktop runtime 10.0.10 and uses the
+existing per-user upgrade identity. The MSI is unsigned.
+Android uses com.grimlist.mobile, version code 41, with ARM64 and x64 support.
+The APK uses the same development signing certificate as the prior APK.
+
+Close GrimList before running the MSI. On Android, install the APK over the
+existing app so its saved data stays available. If Windows migrates a known
+legacy Custodes library, review any saved selections of retired detachments.
+
+Installer hashes
+
+GrimList-0.2.40-win-x64.msi (110,080,000 bytes)
+82c1457cd8322d00f9e92c8eab6ad722293ba4dbd27eb900cdc1b4cc46ea3fe6
+Product code {5C2EC77F-68D6-567B-8CF4-E1FBE310FF6F}
+Upgrade code {5F1E3A2A-2390-5993-A9F9-4AF11C89E68A}
+
+GrimList-Android-0.2.40.apk (128,260,229 bytes)
+7aef5a1a0dcbea2ba2726483948f37ff9842d5e6cbd897b53d9e1360f940fd5d
+Android signing certificate SHA-256
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+
+Verification
+
+All 593 full regression checks passed, including the Shadow Legion picker
+check, 1,329 selectable enhancement cards, 16,755 eligible bearer/card pairs
+and PDF extraction. The successful run removed its synthetic test data.
+
+Both publishers passed the bundled library, enhancement, army-rule and
+equipment validation gates. The Windows build completed without warnings.
+The Android toolchain reported its existing mismatched debug-symbol warnings.
+The APK contains no PDB files. All eight APK checks passed, covering version,
+ABI support, signing continuity, archive integrity and native startup bindings.
+No Android device was connected for an in-place update or cold launch.
+
+All 19 MSI checks, 15 extracted-app checks and two installer welcome/cancel
+checks passed. The native app test exercised offline bootstrap, the Custodes
+detachment picker, a 375-point Death Guard roster, validation, save/reopen and
+loading the private runtime with disposable data. Full MSI installation and
+upgrade remain unverified. All 16 build-retention checks passed on synthetic
+outputs. Earlier installers and their canonical builds were preserved.
+
+Evidence and interrupted-run logs are in
+artifacts/distribution-evidence/release-0.2.40/.
+The local delivery is in 0.2.40/ with INSTALL.txt and SHA256SUMS.txt.
+The copied MSI and APK match the exact verified bytes. Canonical packages are
+under artifacts/installers/windows/0.2.40/ and artifacts/builds/android/0.2.40/.
+
+A session restart interrupted the first Android publish, console regression
+and extracted-app test. The final attempts ran from the original source and
+MSI. Automatic approval review rejected the cleanup command as blocked by
+policy. The three interrupted synthetic outputs remain (464,353,122 bytes):
+
+.local/tests/185329e5-2afc-4b09-a467-b8853e28006e         81,808,965
+%TEMP%/GrimList-Standalone-f4437173-fafa-436c-b14e-1093560ca4e0  36,225,211
+%TEMP%/GrimList-MSI-Payload-gu0r7nx6                     346,318,946
+
+Keep the recorded cleanup block in effect.

@@ -1,0 +1,80 @@
+GrimList 0.2.32 - shared managed download transport, 2026-11-08
+
+Reason
+0.2.30 still failed at the API revision check with HTTP 504. In 0.2.31, the
+phone reached the website-feed fallback but then showed "Socket closed".
+The user's reviewed, unsent bug-report preview confirmed WebException
+(-2146233088) at <DoSendAsync>d__131.MoveNext. Android's native HTTP send path
+can surface exceptions outside the shared HttpRequestException/IOException
+handling; the captured error did exactly that. This does not prove the cause
+of the preceding HTTP gateway responses.
+
+Change
+LibraryWorkflow creates its per-download HttpClient with SocketsHttpHandler
+explicitly, using the managed HTTP transport on both Windows and Android.
+This applies to the shared library acquisition pipeline (BSData, MFM and
+reference downloads); other app HTTP operations are unchanged. Redirects
+remain disabled, timeout remains 120 seconds, normal proxy/certificate/TLS
+validation remains enabled, and the client is disposed after the workflow.
+No certificate bypass or cleartext exception was introduced.
+
+Earlier bounded retries, smaller version lookup and strictly validated
+GitHub website feed fallback are retained. Archives remain commit pinned;
+review/apply, imports, saved armies and bundled rules are unchanged.
+Shared/Android version 0.2.32; Android version code 33.
+
+Verification
+All 46 final focused checks passed (zero failures); shared/test Debug build
+has zero warnings/errors. The wrapper removed its own synthetic test data.
+In addition to the existing focused checks, a local TCP
+server drives the production HttpClient factory through real HTTP 503,
+premature socket closure during a declared response body, and successful
+retry. It verifies that partial bytes are discarded and the same URL is used.
+This uses loopback synthetic data, not saved armies or an external service.
+Physical device/source acquisition must be reported separately.
+
+Delivery
+APK: artifacts/builds/android/0.2.32/GrimList-Android-0.2.32.apk
+Bytes: 109,869,189
+SHA-256: 189bea817174d950aa595a5912b9c7de5ee16a9fee212f4cf487f55e273a1d54
+Certificate SHA-256:
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+
+Standard publisher candidate gates passed (2,695 enhancement cards, 36 army
+rule factions, equipment price/unknown coverage). Production identity,
+signature and both ABI native startup checks passed. Packaging emitted the
+known stale-symbol warnings; the APK has no PDB files. Superseded canonical
+Android 0.2.31 output was removed by the publisher after candidate validation.
+
+All 19 package/physical-phone verifier checks passed, exit 0. The exact APK
+updated Redmi 22101316UG (kjuoaevc95hagaz9) from 0.2.31/code 32 to 0.2.32/code 33.
+appId 10349 and firstInstallTime 2026-11-08 12:40:59 were preserved. Installed
+hash matched the delivery; ZIP CRC, signature continuity and both ABIs passed.
+Cold launch passed (Status ok, COLD, TotalTime 2010 ms), the UI became
+interactive and the app remained running. This is not a network performance
+measurement. Live source acquisition was pending the user's retry at release.
+
+Subsequent live investigation (2026-11-08)
+The exact APK downloaded BSData and progressed through catalogue parsing, but
+at White Scars (35/36), roughly ten minutes into the attempt, displayed
+"Import cancelled" before reaching review. The Android whole-import token has
+a ten-minute deadline, and its generic cancellation handler hides the reason;
+observed timing matches automatic expiry during local parsing. End-to-end
+download acceptance therefore FAILED. No fix was installed or library applied
+during this investigation. See android-bsdata-cancellation-2026-11-08.txt for
+physical observations, access limitations and the remaining acceptance check.
+
+No new full regression was run. The earlier broad run stopped at 301 passes
+and no reported failures; its 201.83-MiB folder remains after policy blocked
+cleanup. See release-0.2.30.txt for that exact path; do not retry its deletion.
+The unchanged retention workflow passed all 16 checks earlier in this task.
+No saved-army modification, bundled rules refresh or external publication.
+Windows installers remain 0.2.29; the transport change is shared source.
+
+Evidence: artifacts/distribution-evidence/release-0.2.32-network.log,
+release-0.2.32-android.log and release-0.2.32-apk/results.json.
+
+References
+https://learn.microsoft.com/en-us/dotnet/api/xamarin.android.net.androidmessagehandler
+https://github.com/dotnet/android/issues/7690
+https://learn.microsoft.com/en-us/dotnet/core/extensions/httpclient-factory

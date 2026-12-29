@@ -1,0 +1,78 @@
+GrimList 0.2.34 - actionable Android reference conflict review, 2026-11-08
+
+Reason
+0.2.33 reached Review import on the physical Redmi, resolving the cancellation
+deadline, but Apply update was disabled by reference-source conflicts. The
+screen offered thousands of reference decisions and told users to resolve a
+source selection without providing that control. The user could not reasonably
+scroll that list to identify the blocking rows. Custodes pre/post-codex content
+was suggested, but the exact live conflict was not captured in 0.2.33.
+
+Change
+Android now puts a conflicts-only section first, grouped by faction. It shows
+the installed/downloaded sources, comparison text and differing fields, and
+offers Keep installed references or Use downloaded references for the listed
+unambiguous conflicts. The full decision list also sorts conflicts first.
+Apply remains disabled until conflicts are resolved. Source choices can be
+reset before applying.
+
+Shared LibraryWorkflow retains the original input in an internal preview-only
+request and rebuilds the preview with explicit choices. This does not download
+again, apply anything, or retain a chain of old previews. The library revision
+must still match the reviewed base. Invalid/stale choices and cancellation are
+rejected. Both different-owner conflicts and changed IDs within one owner can
+be resolved explicitly. Multiple incoming cards for one logical rule remain
+blocked rather than choosing one arbitrarily.
+
+ReferenceMerge keeps the selected old identity when requested, downgrading the
+affected incoming coverage instead of certifying a mixed scope or deleting the
+retained card through an authoritative absence declaration. Choosing incoming
+retains replaced identities as obsolete history. Default conflict protection,
+manual/rules-pack precedence, source provenance, review/apply and the 0.2.33
+download timeout fix remain. No faction-specific rule or rules text was added.
+
+Shared/Android version 0.2.34; Android version code 35. Windows installers remain
+0.2.29. The new selection UI is Android-specific; merge/preview choices live in
+Core/Application. No bundled-data refresh or external publication.
+
+Verification and delivery
+All 46 final focused checks passed, including the generic reference workflow,
+explicit keep/use/reset choices, same-owner changed IDs, stale snapshots,
+cancellation, duplicate incoming cards, coverage downgrade, historical Custodes
+page rejection, codex replacement, Space Marine precedence and SQLite reopen.
+The shared/test Debug build and Windows Debug build were clean. The successful
+wrapper removed this run's synthetic test directory. No full suite was run.
+Publisher candidate gates passed (2,695 enhancement cards, 36 army-rule
+factions, equipment-price/unknown coverage). The release emitted the known
+stale-symbol warnings; no PDBs are packaged. Signature, identity and both ABI
+startup checks passed. Standard retention removed canonical Android 0.2.33
+after validating the replacement; no historical blocked path was touched.
+
+APK: artifacts/builds/android/0.2.34/GrimList-Android-0.2.34.apk
+Bytes: 109,877,381
+SHA-256: f0ab461eac379fc1c09042a564b68bd7109b0a4e66f69347cce93e3ca424d548
+Certificate SHA-256:
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+
+All 19 package/physical-phone checks passed. The exact APK updated Redmi
+22101316UG (kjuoaevc95hagaz9) from 0.2.33/code 34 to 0.2.34/code 35 in place;
+installation identity, installed hash, cold launch and interactive UI passed.
+Live download reached review again on 2026-11-08. The user selected reference
+choices and the phone successfully rebuilt each preview. Multiple factions
+had many same-page Wahapedia conflicts; the initial visible Custodes/Space
+Wolves rows were not the entire conflict set. Investigation then reproduced
+a generated-ID difference caused by Windows/Android JSON line endings;
+see release-0.2.35.txt. Apply acceptance is still pending. ADB input injection
+remains unavailable, so the user must operate the controls while the agent
+reads the screen. No Apply operation has been taken during this task.
+The first focused run passed 40 checks with zero failures and cleaned its own
+test data. Android Debug compiled with zero errors and three NU1900 warnings
+because package-vulnerability metadata could not be reached. Final Release
+packaging follows the last UI/report refinements, covered by the final suite.
+
+Evidence
+artifacts/distribution-evidence/reference-conflicts.log
+artifacts/distribution-evidence/release-0.2.34-reference.log
+artifacts/distribution-evidence/release-0.2.34-android.log
+artifacts/distribution-evidence/release-0.2.34-apk/results.json
+artifacts/distribution-evidence/release-0.2.34-apk/live-download.txt

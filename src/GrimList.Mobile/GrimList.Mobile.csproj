@@ -7,9 +7,9 @@
     <SingleProject>true</SingleProject>
     <ApplicationTitle>GrimList</ApplicationTitle>
     <ApplicationId>com.grimlist.mobile</ApplicationId>
-    <Version>0.2.29</Version>
+    <Version>0.2.43</Version>
     <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
-    <ApplicationVersion>30</ApplicationVersion>
+    <ApplicationVersion>44</ApplicationVersion>
     <!-- Android 11 supplies SQLite with the UPSERT syntax used by the shared schema. -->
     <SupportedOSPlatformVersion>30.0</SupportedOSPlatformVersion>
     <MauiVersion>10.0.110</MauiVersion>

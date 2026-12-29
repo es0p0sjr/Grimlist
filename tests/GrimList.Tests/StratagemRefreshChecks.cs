@@ -34,6 +34,40 @@ internal static class StratagemRefreshChecks
     {
         var catalogue = Catalogue();
         var parsed = StratagemHtmlReader.Parse(Page(), catalogue, "Example", ReferenceSource);
+        test("Bundled Custodes identity continues through the current HTML parser and reviewed apply", () =>
+        {
+            var bundled = ReferenceLibraryRecovery.ReadBundled();
+            var old = bundled.ReferenceCards!.Single(c => c.Faction == "Adeptus Custodes" && c.Name == "PURGATION SWEEP");
+            var definition = bundled.Detachments!.Single(d => d.Faction == old.Faction && d.Name == old.Detachment);
+            var current = new Dataset(CatalogueSource, [new(old.Faction, "Fixture unit", [new(1, 1)])],
+                Detachments: [definition], ReferenceCards: [old]);
+            var page = "<html><head><title>Adeptus Custodes [Warhammer 40,000 11th edition]</title></head><body><h1>Adeptus Custodes</h1>"
+                + $"<h2 class='outline_header' id='null-maiden-vigil'>Null Maiden Vigil<span class='dpPts'>{definition.Cost}</span></h2><h2>Stratagems</h2>"
+                + Card(old.Detachment, old.Name, "Synthetic updated effect for identity verification.") + "</body></html>";
+            var pack = StratagemHtmlReader.Parse(page, current, old.Faction, old.Source! with { Version = "synthetic-current-parser" });
+            var parsedCard = pack.ReferenceCards!.Single();
+            var details = parsedCard.Details!;
+            // Android's JSON indentation uses LF; the bundled IDs were generated
+            // on Windows with CRLF. Reproduce the phone's generated identity.
+            var identityJson = DataJson.Write(new[] { details.Edition, details.SourceId, details.FactionId, details.SourceCardId });
+            var next = parsedCard with { Details = details with { Id = "ref-" + ReferenceModel.Hash(identityJson.Replace("\r\n", "\n")) } };
+            Check(old.Details!.Id == "ref-" + ReferenceModel.Hash(identityJson.Replace("\r\n", "\n").Replace("\n", "\r\n")),
+                "Bundled identity no longer reproduces the Windows newline mismatch");
+            pack = pack with { ReferenceCards = [next] };
+            Check(next.Details!.Id != old.Details!.Id && next.Details.SourceId == old.Details.SourceId
+                && next.Details.SourceCardId == old.Details.SourceCardId, "Fixture no longer reproduces the importer identity mismatch");
+            using var store = WindowsServices.OpenStore(Path.Combine(root, "custodes-parser-identity"));
+            store.ApplyImport(current);
+            var workflow = new LibraryWorkflow(store);
+            var saved = DataJson.Write(store.LoadDataset());
+            var preview = workflow.Prepare(pack, ImportLayer.Profiles);
+            Check(preview.CanApply && preview.ReferenceConflicts.Count == 0, "Same source card blocks Apply");
+            Check(DataJson.Write(store.LoadDataset()) == saved, "Preview changed stored library");
+            workflow.Apply(preview);
+            var persisted = store.LoadDataset()!.ReferenceCards!;
+            Check(persisted.Single(c => c.Details!.Id == next.Details.Id).Text.Contains("Synthetic updated effect")
+                && persisted.Single(c => c.Details!.Id == old.Details.Id).Details!.Status == "Obsolete", "Applied update lost new text or old history");
+        });
         test("Generic HTML refresh binds current scopes and excludes flavour and other game modes", () =>
         {
             Check(parsed.ReferenceCards!.Count == 2 && parsed.ReferenceCoverage!.All(c => c.Authoritative && c.CatalogueFingerprint != null), "Coverage not proven");

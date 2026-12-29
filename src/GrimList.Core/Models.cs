@@ -94,6 +94,9 @@ public record Dataset(SourceInfo Source, List<UnitDefinition> Units, string Game
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<RulesPack>? RulesPacks = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<DetachmentSourceScope>? DetachmentSources = null)
 {
+    // A scoped import can opt out of clearing points for units it does not list.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PreserveUnlistedPoints { get; init; }
     // Only a successfully parsed, commit-pinned online download can advance an
     // installed authority. Serialized/cached/partial imports cannot impersonate it.
     [System.Text.Json.Serialization.JsonIgnore]

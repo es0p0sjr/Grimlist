@@ -146,7 +146,7 @@ internal static class MfmPointsChecks
             {
                 paths.Add(request.RequestUri!.AbsoluteUri);
                 return new(HttpStatusCode.OK) { Content = request.RequestUri.Host == "api.github.com"
-                    ? new StringContent("{\"sha\":\"" + Sha + "\"}") : new ByteArrayContent(archive) };
+                    ? new StringContent("[{\"sha\":\"" + Sha + "\"}]") : new ByteArrayContent(archive) };
             }));
             var result = new MfmMirrorClient(client).Download(Path.Combine(root, "mfm-download")).GetAwaiter().GetResult();
             Check(paths.Last().EndsWith("/zip/" + Sha) && File.Exists(Path.Combine(result.CacheDirectory, "repository.zip")), "Not pinned/cached");
@@ -182,7 +182,7 @@ internal static class MfmPointsChecks
                     var mirror = request.RequestUri!.AbsoluteUri.Contains("wh40k-11e-mfm");
                     if (mirror && fail) return new(HttpStatusCode.Forbidden);
                     return new(HttpStatusCode.OK) { Content = request.RequestUri.Host == "api.github.com"
-                        ? new StringContent("{\"sha\":\"" + Sha + "\",\"commit\":{\"committer\":{\"date\":\"2026-10-07T00:00:00Z\"}}}")
+                        ? new StringContent("[{\"sha\":\"" + Sha + "\",\"commit\":{\"committer\":{\"date\":\"2026-10-07T00:00:00Z\"}}}]")
                         : new ByteArrayContent(mirror ? Zip(("space-marines.yaml", mfmYaml)) : bsArchive) };
                 }));
                 var download = new LibraryDownloadClient(client).Download(true, "11", null, Path.Combine(root, "mfm-combined-" + fail)).GetAwaiter().GetResult();

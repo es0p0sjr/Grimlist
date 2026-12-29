@@ -14,17 +14,17 @@ Install the .NET 10 SDK to run the source launcher, then double-click `Start-Gri
 
 The launcher builds and runs the desktop project in Release mode and uses `.local/grimlist.db` in the project directory. A directly launched executable uses `%LOCALAPPDATA%\GrimList\grimlist.db` unless you pass `--data-dir`. These are separate libraries: if your armies appear to disappear after changing how you launch the app, check the data directory first.
 
-A new library has no unit prices. Import a source before building an army. The historical files in `samples` are demonstrations and are not loaded automatically.
+GrimList activates the included catalogue automatically on the first launch after a fresh install or an upgrade with a new catalogue revision. Your saved armies stay in place. Review a saved list if its unit or detachment has been retired. For later updates, use **Update data** or **Manage data → Download from URL**. The included catalogue retains its original source dates and review warnings.
 
 ## Import your first library
 
-1. Open **Manage data**, select **BSData + MFM**, and choose the edition matching your source. The interface defaults to edition 11 unless the active library says 10.
-2. Choose **Download data** to fetch all army catalogues, or **Choose local source** to read a complete BSData repository ZIP. A complete ZIP includes shared catalogues that individual files may depend on.
+1. Open **Manage data** and select **Included GrimList library (offline)** for the preserved 11th-edition source. The interface defaults to edition 11 unless the active library says 10.
+2. Load the selected source. No connection is needed for the included library. Alternatively, **Choose local source** reads a GrimList JSON export or complete BSData repository ZIP. A complete ZIP includes shared catalogues that individual files may depend on. Online MFM and legacy BSData providers remain available when their services can be reached.
 3. Use **Points + datasheets** for a full library. Check the source name, version, date and edition.
 4. Preview the import. Read the warnings, changed prices, extracted profiles and effects on saved armies.
 5. Select **Apply update** to make the preview active.
 
-The **Update data** toolbar action starts this download and preview workflow. Downloading alone does not apply an update. You can cancel a download or close its window without changing the active library.
+In current source builds, **Update data** checks for the GrimList MFM points package and offers the included revision when offline. It opens the review with changed unit prices, copy tiers and affected armies. Choose **Apply update** to save those changes.
 
 The app also accepts GrimList dataset JSON, individual supported BSData catalogues, and MFM PDF/text. MFM means Munitorum Field Manual; ordinary PDF/text imports supply unit points, not complete datasheets. PDF extraction requires a separate `pdftotext` executable. See [Data and storage](data-and-storage.md) for formats and import behavior.
 

@@ -31,8 +31,7 @@ public sealed partial class MainPage
         Add("New army", "Choose a faction and detachment", "+", "menu-new", StartNewArmy);
         if (hasArmy) Add("Export army", "Text, PDF or Yellowscribe", "↥", "menu-export", () => OpenUtility(Screen.Export));
         Separator();
-        Add("Update data", "Download BSData + MFM points and review changes", "↓", "menu-update", () =>
-        { completeFaction = false; return DownloadLibrary(Edition, ImportLayer.Combined); });
+        Add("Update data", "Check GrimList’s points package and review changes", "↓", "menu-update", UpdatePublishedPoints);
         if (hasArmy)
         {
             Add(playMode ? "Build mode" : "Play mode", playMode ? "Edit composition and equipment" : "Equipped weapons only", playMode ? "✎" : "▷", "menu-mode", async () =>

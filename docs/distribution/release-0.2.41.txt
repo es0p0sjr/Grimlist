@@ -1,0 +1,70 @@
+GrimList 0.2.41 — Windows and Android
+2026-12-25
+
+Manage data on both platforms accepts a direct HTTPS data file link or
+the Wahapedia 11th-edition export link. Supported file links end in
+.zip, .json, .cat or .gst. On GitHub, use a direct archive or release
+asset link. Each source goes through the normal review and Apply.
+
+The included 2026-12-25 11:57:40 Wahapedia CSV export provides an offline
+stratagem refresh. Select Use included stratagems in Manage data to
+review and apply it. The download and offline import both match the
+export to the device's active 11th-edition catalogue. The Windows
+rehearsal produced 2,910 current cards in 666 scopes, including Core,
+and preserved 12 saved armies and 75 entries. Sanctified Orators, Brute
+Bosses and Wurrband had no matching export scope in that rehearsal.
+The stratagem import does not reprice loadouts.
+
+The MSI upgrades the existing per-user installation. Close GrimList
+before opening it. The APK retains the production com.grimlist.mobile
+identity and uses version code 42. Install it over the existing Android
+installation. Either installer still requires reviewed Apply to
+activate the included stratagems.
+
+Local delivery
+
+GrimList-0.2.41-win-x64.msi (110,305,280 bytes)
+845b40affac59a70851958f41cf437840792237c11013ac6b2611a92356e2011
+Product code {7CC660E8-3F4B-5ABA-BA7A-94997EB81BE8}
+Upgrade code {5F1E3A2A-2390-5993-A9F9-4AF11C89E68A}
+
+GrimList-Android-0.2.41.apk (128,718,981 bytes)
+21c2694e7d3bfc7a05e5bead0882488fefe817959fea453d1c8efd752cd4aac3
+Certificate SHA-256
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+
+The delivery is in 0.2.41/ with INSTALL.txt and SHA256SUMS.txt.
+The delivery copies match the verified canonical packages byte for byte.
+
+Verification
+
+Three focused checks passed for linked downloads and the bundled
+stratagem export. They exercised the GitHub asset redirect, invalid
+source and redirect handling, reviewed Apply, and offline import
+against an installed Custodes fixture. The download transport used
+controlled HTTP responses for these checks.
+
+The broader regression run logged 299 passes and no failures before it
+ended without a completion report. The focused run finished successfully.
+
+Windows passed 19 package checks, 15 extracted-app checks and two
+installer welcome/cancel checks. The extracted app completed offline
+startup, roster creation, save and reopen with disposable data and
+the included .NET 10.0.10 runtime. The Windows MSI is unsigned.
+
+Android passed all eight APK checks, including production identity,
+ARM64 and x64 support, signing continuity, archive integrity and native
+startup bindings. The build reported the existing mismatched debug
+symbols warning and the verified APK contains no PDB files. No device
+was attached for an in-place install or cold launch.
+
+The first Android publish attempt hit a shared compiler file lock
+while the Windows publisher was validating bundled data. Its retry
+passed validation and produced the verified APK.
+
+Standard release retention replaced older generated Windows and Android
+outputs, including the cached 0.2.39 MSI. The 0.2.40 delivery folder remains
+available. The 0.2.38 APK was copied and hash-checked before its generated
+build folder was rotated. It is in artifacts/retained-release-packages/0.2.38/.
+
+Detailed evidence is under artifacts/distribution-evidence/release-0.2.41/.

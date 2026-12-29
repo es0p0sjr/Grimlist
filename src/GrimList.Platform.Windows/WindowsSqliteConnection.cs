@@ -23,9 +23,9 @@ public sealed class WindowsSqliteConnection : ISqliteConnection
     [DllImport("winsqlite3", CallingConvention = CallingConvention.Cdecl)] private static extern int sqlite3_column_count(IntPtr stmt);
     [DllImport("winsqlite3", CallingConvention = CallingConvention.Cdecl)] private static extern IntPtr sqlite3_column_text(IntPtr stmt, int column);
 
-    public WindowsSqliteConnection(string path)
+    public WindowsSqliteConnection(string path, bool readOnly = false)
     {
-        var rc = sqlite3_open_v2(path, out handle, 2 | 4, IntPtr.Zero);
+        var rc = sqlite3_open_v2(path, out handle, readOnly ? 1 : 2 | 4, IntPtr.Zero);
         if (rc != 0) { var message = Error(); Dispose(); throw new IOException(message); }
         Run("PRAGMA foreign_keys=ON");
         Run("PRAGMA busy_timeout=5000");

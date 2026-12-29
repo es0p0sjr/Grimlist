@@ -1,0 +1,121 @@
+GrimList 0.2.37 - included offline data source, Windows and Android
+2026-12-09
+
+The accepted independent data preview is now integrated into the main app.
+Update data defaults to Included GrimList library (offline), reads the
+versioned neutral resource locally and enters normal import review. Apply
+remains the only operation that commits that import. MFM points and legacy
+BSData online providers remain explicit options, alongside local imports.
+No network access or GitHub availability is needed for the included source.
+
+Included data release: grimlist-11e-data-2026.12.09.2
+2,334 units, 36 factions, 680 detachment records, 6,143 reference cards,
+34 detachment-source authority scopes. This preserves mixed historical
+revisions, original source dates, warnings and unknowns. It is not a fresh
+download or verification of current official rules or prices.
+
+Original independent export SHA-256:
+12773a089e5aa15ebdf7431422e03509a08711287b3a1c5bfb611d2d8798a4e7
+Neutral embedded JSON SHA-256:
+5fb9952d17aa9f82d85983bc970b7b33ece38214382c5b7e676e8578bfd3cde4
+Only personal ImportedAt timestamps are neutralized for embedding. No
+database, saved armies, device settings or developer source archives ship.
+scripts/Build-IncludedLibrary.py reproduces the resource from the export.
+Publisher validation pins the reviewed release, hashes, counts and correction.
+
+Startup retains the independently validated first-install bootstrap
+grimlist-11e-2026.10.16.2 (2,194 units). Attempts to substitute the full
+preserved snapshot failed the stricter enhancement/army-rule candidate
+checks because the snapshot contains mixed historical fragments/revisions.
+Those substitutions were reverted; existing candidate gates are unchanged.
+The larger source is therefore an explicit reviewed update, not an automatic
+startup replacement or a newly certified complete current-rules bootstrap.
+
+Source-pinned ReferenceIdentityRecovery completes the missing faction ID on
+Death Guard's Lancet of the Worldsore UPGRADE only when exact card identity,
+content, source hash/edition and unique faction/detachment bindings match.
+Explicit conflicting IDs, edited wording, wrong hashes, duplicate candidates
+and ambiguous ownership remain unchanged. No rules wording or price changes.
+Normalization and reference recovery contracts include the new evidence.
+Additional enhancement/army-rule recovery evidence was regenerated from the
+retained c07 archive; all older evidence packs remain. No live acquisition.
+
+The previous Android fixes (including reference-conflict choices/preference,
+generated-ID continuation and cancellation behavior) are also in this release.
+Both platforms continue to use shared Core/Application/Persistence behavior.
+
+Delivery
+Shared/Windows/Android version 0.2.37; Android code 38.
+Local delivery folder: 0.2.37, with both packages and SHA256SUMS.txt.
+
+Windows MSI: GrimList-0.2.37-win-x64.msi
+109,895,680 bytes
+95f0912c7e241e628f07efd82184dd0e64b1e3dfd0525c92ea683d36173b93ee
+Canonical: artifacts/installers/windows/0.2.37
+Includes private .NET runtime 10.0.10; existing per-user upgrade identity.
+ProductCode: {82F27376-6247-567B-833F-BB0188D12EA0}
+UpgradeCode: {5F1E3A2A-2390-5993-A9F9-4AF11C89E68A}
+
+Android APK: GrimList-Android-0.2.37.apk
+127,891,589 bytes
+6f4ed4dc8f02a167cbfe1d89d82bd15604dca0c29b115748b42202f18a69e652
+Canonical: artifacts/builds/android/0.2.37
+Package com.grimlist.mobile; ARM64/x64; existing signing certificate:
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+
+Verification evidence
+artifacts/regression-0.2.37.log
+artifacts/included-0.2.37-final-build.log
+artifacts/included-0.2.37-final-tests.log
+artifacts/windows-0.2.37-publish.log
+artifacts/android-0.2.37-publish.log
+artifacts/msi-0.2.37-verification.log
+artifacts/distribution-evidence/release-0.2.37
+artifacts/retention-0.2.37.log
+
+All 587 full console regression checks passed (exit 0), including 1,329
+selectable enhancements / 16,755 eligible bearer-card pairs, import/merge,
+source-bound recovery, saved armies, catalogue caches and real PDF extraction.
+That run used the initial six new source/identity checks; the additional
+saved-roster transition check was then included in the final focused build.
+The focused and full runs are overlapping coverage, not additive totals.
+Full-run fixture: .local/tests/2d2b8e7f-e71a-4d9e-b67e-cf8248a23da7.
+
+All 19 final focused included-source/bootstrap checks passed, including a
+real bootstrap-to-included shared-workflow preview/Apply that preserves a
+saved roster exactly and proves preview did not mutate persisted state.
+The focused test build completed with zero warnings/errors. An initial
+alternate-output invocation failed because the harness derives its temporary
+root from executable depth; rerunning at the expected depth passed. No test
+attempt accessed or changed live app data. All 16 retention checks passed.
+
+Both standard publishers passed the unchanged enhancement (2,695 cards),
+army-rule (36 factions) and equipment gates plus included-source preservation.
+Windows Release built with zero warnings/errors. Android Release has the
+known stale-symbol warnings; no PDBs are packaged. All eight APK-only checks
+passed: version/code, ABI support, existing certificate, archive integrity,
+no PDBs, both native startup bindings and hash sidecar.
+All 19 MSI checks and 13 extracted-app native acceptance checks passed,
+including offline first launch, references, 375-point army, validation, save,
+close/reopen and loading the private bundled runtime. These are isolated
+automated UI checks on the tool desktop, not user-desktop visual acceptance.
+The MSI installation/upgrade lifecycle itself was not executed. No physical
+Android device was selected; cold launch and interactive phone acceptance
+remain unverified for this exact APK.
+
+Production installations, live libraries and preview armies were not opened
+or overwritten by the packaging work. No phone installation or external
+publication occurred. Standard retention replaced superseded canonical
+Windows 0.2.29 and Android 0.2.36 outputs after validating the replacements;
+historical root delivery folders remain.
+
+Cleanup limitation
+Automatic approval review rejected the path-checked native PowerShell cleanup
+command with "blocked by policy"; no alternate deletion attempt was made.
+These disposable outputs remain (144,837,119 bytes / 138.13 MiB total):
+artifacts/checks/included-0.2.37                          37,561,952 bytes
+.local/test-runners/included-0.2.37                      37,561,952 bytes
+.local/tests/035c5d55-8ca0-45ee-bef9-35b83f125ad4           49,899,167 bytes
+.local/tests/fbda0e1e-e226-42b2-b6ff-4f5309bbd0e3           19,814,048 bytes
+Do not retry deletion through another mechanism. Earlier blocked data-project
+.work/.validation and historical performance folders were never targeted.

@@ -38,6 +38,7 @@ public static class EnhancementLibraryRepair
 
     public static LoadedLibrary RestoreLibrary(IArmyRepository repository, LoadedLibrary loaded)
     {
+        if (PackagedLibraryRelease.IsActive(repository, loaded.Revision)) return loaded;
         var current = loaded.Dataset!;
         var cache = Path.Combine(repository.DirectoryPath, "sources");
         // Source archives can provide new evidence independently of a library import.

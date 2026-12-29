@@ -6,6 +6,30 @@ namespace GrimList.Application;
 
 public static class LibraryBootstrap
 {
+    public static ArmyStore OpenInstalled(IPlatformPaths paths, ISqliteConnectionFactory connections, Action<string>? progress = null)
+    {
+        var directory = Path.GetFullPath(paths.DataDirectory);
+        Directory.CreateDirectory(directory);
+        using var gate = AcquireLock(Path.Combine(directory, ".bootstrap.lock"));
+        var repository = new ArmyStore(directory, connections);
+        try
+        {
+            var manifest = PackagedLibraryRelease.Manifest;
+            if (!repository.HasPackagedLibrary(manifest.InstallRevision))
+            {
+                progress?.Invoke("Installing the catalogue included with this version of GrimList…");
+                var release = PackagedLibraryRelease.Read();
+                repository.InstallPackagedLibrary(release.Dataset, manifest.InstallRevision, manifest.ReleaseId, manifest.Sha256);
+            }
+            return repository;
+        }
+        catch
+        {
+            repository.Dispose();
+            throw;
+        }
+    }
+
     /// <summary>Existing files always bypass bootstrap, including empty legacy libraries.</summary>
     public static ArmyStore Open(IPlatformPaths paths, ISqliteConnectionFactory connections,
         Func<BootstrapRelease>? releaseProvider = null, Action<string>? progress = null)

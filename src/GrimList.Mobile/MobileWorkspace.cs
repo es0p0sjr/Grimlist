@@ -19,7 +19,7 @@ public sealed class MobileWorkspace(IPlatformPaths paths, ISqliteConnectionFacto
 #if PERFORMANCE_CHECKS
                     using var capture = LocalPerformance.Capture(MainPage.StartupStages.Enqueue);
 #endif
-                    var repository = LocalPerformance.Measure("startup.database-open", () => LibraryBootstrap.Open(paths, connections, progress: message => progress?.Report(message)));
+                    var repository = LocalPerformance.Measure("startup.database-open", () => LibraryBootstrap.OpenInstalled(paths, connections, progress: message => progress?.Report(message)));
                     try
                     {
                         var workspace = LocalPerformance.Measure("startup.session", () => new ArmyWorkspace(repository, pdf, useFactionLoading: true,

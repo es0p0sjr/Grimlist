@@ -21,6 +21,7 @@ public static class AlliedRules
     ];
     public static bool Has(UnitDefinition unit, string keyword) => ImportedUnitFacts.For(unit).Membership.Contains(N(keyword));
     private static bool Named(UnitDefinition unit, params string[] names) => names.Any(name => N(unit.Name) == N(name) || Has(unit, name));
+    internal static bool IsEpicHeroOtherThanBelakor(UnitDefinition unit) => Has(unit, "Epic Hero") && !Named(unit, "Be'lakor");
     public static string OriginFaction(UnitDefinition unit) => ImportedUnitFacts.For(unit).OriginFaction;
     internal static string ResolveOriginFaction(UnitDefinition unit)
     {
@@ -186,7 +187,7 @@ public static class AlliedRules
                 issues.Add("Assigned Agents transports must start with passengers embarked. Passenger assignments are not checked.");
         }
         if (N(army.Faction) == "CHAOSDAEMONS" && DetachmentRules.Contains(army, "Shadow Legion", data)
-            && army.Entries.Any(e => MusterEffects.EffectiveUnit(army, e, data) is { } u && (Has(u, "Daemon Prince") || Has(u, "Daemon Prince with Wings") || Has(u, "Epic Hero") && !Named(u, "Be'lakor"))))
+            && army.Entries.Any(e => MusterEffects.EffectiveUnit(army, e, data) is { } u && (Has(u, "Daemon Prince") || Has(u, "Daemon Prince with Wings") || IsEpicHeroOtherThanBelakor(u))))
             issues.Add("Shadow Legion excludes Daemon Princes and Epic Heroes other than Be'lakor.");
         return issues.Distinct().ToList();
     }

@@ -18,6 +18,10 @@ public static class UnitAvailability
     {
         if (PricingRepair.IsReference(unit)) return $"{unit.Name}: reference for models created during battle; not a roster selection.";
         if (AlliedRules.Problem(army, unit, data) is { } alliance) return alliance;
+        if (data?.Source.Edition == "11" && UnitIdentity.Normalize(army.Faction) == "CHAOSDAEMONS"
+            && !AlliedRules.IsAlly(army, unit) && AlliedRules.IsEpicHeroOtherThanBelakor(unit)
+            && DetachmentRules.Contains(army, "Shadow Legion", data))
+            return $"{unit.Name}: Be'lakor is the only Chaos Daemons Epic Hero allowed in Shadow Legion.";
         var required = RequiredDetachments(unit, data);
         return required.Count == 0 || required.Any(d => DetachmentRules.Contains(army, d, data)) ? null
             : $"{unit.Name}: requires {string.Join(" or ", required)}.";

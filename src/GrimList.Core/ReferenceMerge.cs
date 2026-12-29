@@ -1,7 +1,16 @@
 namespace GrimList.Core;
 
+public enum ReferenceConflictResolution { KeepInstalled, UseIncoming }
+public record ReferenceConflict(string Key, ReferenceCard Incoming, List<ReferenceCard> Installed, bool CanResolve)
+{
+    public List<string> DifferingFields { get; init; } = [];
+}
+
 public record ReferenceMergeResult(List<ReferenceCard> Cards, List<ReferenceCoverage> Coverage, List<ReferenceChange> Changes)
 {
+    public List<ReferenceConflict> Conflicts { get; init; } = [];
+    public IReadOnlyDictionary<string, ReferenceConflictResolution> Resolutions { get; init; }
+        = new Dictionary<string, ReferenceConflictResolution>();
     public bool HasConflicts => Changes.Any(c => c.Status == "Conflict");
 }
 
@@ -10,8 +19,12 @@ public static class ReferenceMerge
     private static long evaluations;
     public static long EvaluationCount => Interlocked.Read(ref evaluations);
     public static ReferenceMergeResult Prepare(Dataset current, Dataset incoming,
-        IReadOnlyDictionary<string, string>? preferredSources = null)
+        IReadOnlyDictionary<string, string>? preferredSources = null,
+        IReadOnlyDictionary<string, ReferenceConflictResolution>? resolutions = null,
+        ReferenceConflictResolution? conflictPreference = null)
     {
+        if (conflictPreference is { } preference && !Enum.IsDefined(preference))
+            throw new InvalidDataException("Unknown reference conflict preference.");
         Interlocked.Increment(ref evaluations);
         var edition = current.Source.Edition;
         var cards = (current.ReferenceCards ?? []).Where(ReferenceModel.DisplayOnly)
@@ -33,11 +46,27 @@ public static class ReferenceMerge
             changes.Add(new(status, card.Details!.Id, card.Faction, card.Detachment, card.Name, card.Details.SourceId,
                 $"{card.Details.Match}; {card.Source?.Name}, revision {card.Source?.Version}, {card.Source?.Date}. " + message, fields));
         var touched = new HashSet<string>();
-        foreach (var raw in incomingCards)
+        var matchedCards = incomingCards.Select(c => ReferenceMatching.Match(c, current)).ToList();
+        var logicalCounts = matchedCards.GroupBy(Logical).ToDictionary(g => g.Key, g => g.Count());
+        List<ReferenceConflict> conflicts = [];
+        List<ReferenceCard> retainedIncoming = [];
+        Dictionary<string, ReferenceConflictResolution> appliedChoices = [];
+        foreach (var card in matchedCards)
         {
-            var card = ReferenceMatching.Match(raw, current);
             var d = card.Details!;
             var previous = cards.FirstOrDefault(c => c.Details!.Id == d.Id && c.Details.SourceId == d.SourceId && c.Details.Edition == edition);
+            var continuedSourceIdentity = false;
+            // Generated reference IDs have changed between importers. The source's
+            // own card ID can still identify an update, but only within the same
+            // owner, edition and applicability, with one live card on each side.
+            if (previous == null && d.SourceCardId.Length > 0 && d.Match is not ("Unresolved" or "Ambiguous")
+                && logicalCounts[Logical(card)] == 1)
+            {
+                var candidates = cards.Where(c => c.Details!.Edition == edition && c.Details.SourceId == d.SourceId
+                    && c.Details.SourceCardId == d.SourceCardId && c.Details.Status is "Active" or "Stale"
+                    && Logical(c) == Logical(card)).ToList();
+                if (candidates.Count == 1) { previous = candidates[0]; continuedSourceIdentity = true; }
+            }
             if (previous == null && d.SourceCardId.Length > 0)
                 previous = cards.SingleOrDefault(c => c.Details!.SourceCardId.Length == 0 && c.Details.SourceId == d.SourceId
                     && Logical(c) == Logical(card));
@@ -55,19 +84,47 @@ public static class ReferenceMerge
             var conflicting = others.Where(c => c.Details!.SemanticHash != d.SemanticHash).ToList();
             if (conflicting.Count > 0)
             {
+                var canResolve = logicalCounts[logical] == 1;
                 var preferred = preferredSources?.GetValueOrDefault(logical);
-                if (preferred == d.SourceId)
+                var choice = resolutions?.GetValueOrDefault(logical);
+                var chosen = resolutions?.ContainsKey(logical) == true;
+                if (!chosen && canResolve && conflictPreference is { } defaultChoice)
+                { choice = defaultChoice; chosen = true; }
+                if (chosen && (!canResolve || !Enum.IsDefined(choice!.Value)))
+                    throw new InvalidDataException("Conflicting incoming references need source correction before they can be selected.");
+                if (chosen) appliedChoices[logical] = choice!.Value;
+                if (chosen && choice == ReferenceConflictResolution.KeepInstalled)
+                {
+                    foreach (var old in conflicting.Concat(previous == null ? [] : new[] { previous }))
+                    {
+                        touched.Add(old.Details!.Id + "|" + old.Details.SourceId);
+                        Report("Retained", old, "Explicit choice to keep the installed reference; incoming skipped.");
+                    }
+                    retainedIncoming.Add(card);
+                    continue;
+                }
+                if (chosen && choice == ReferenceConflictResolution.UseIncoming || preferred == d.SourceId)
                     foreach (var old in conflicting) { cards.Remove(old); cards.Add(old with { Details = old.Details! with { Status = "Obsolete" } }); Report("Obsolete", old, "Explicit preferred-source resolution."); }
                 else if (conflicting.Any(c => c.Details!.SourceId == preferred))
                 { Report("Retained", conflicting.First(c => c.Details!.SourceId == preferred), "Explicit preferred-source resolution; incoming skipped."); continue; }
                 else
                 {
+                    conflicts.Add(new(logical, card, conflicting, canResolve)
+                        { DifferingFields = conflicting.SelectMany(other => Differences(other, card)).Distinct().ToList() });
                     foreach (var other in conflicting)
                         Report("Conflict", card, $"Owner {other.Details!.SourceId} ({other.Source?.Name}, {other.Source?.Version}) conflicts with {d.SourceId} ({card.Source?.Name}, {card.Source?.Version}). Select a preferred source explicitly or cancel.", Differences(other, card));
                     continue;
                 }
             }
-            if (previous != null) cards.Remove(previous);
+            if (previous != null)
+            {
+                cards.Remove(previous);
+                if (continuedSourceIdentity)
+                {
+                    cards.Add(previous with { Details = previous.Details! with { Status = "Obsolete" } });
+                    Report("Obsolete", previous, "Source-card identity continued by " + d.Id);
+                }
+            }
             cards.Add(card);
             Report(d.Status is "Obsolete" or "Removed" ? "Obsolete" : previous == null ? "Added"
                 : previous.Details!.SemanticHash == d.SemanticHash && previous.Details.Status == d.Status ? "Unchanged" : "Updated", card);
@@ -80,8 +137,14 @@ public static class ReferenceMerge
         var coverage = (current.ReferenceCoverage ?? []).Select(c => ownersUpdated.Contains(c.SourceId)
             && declarations.All(d => CoverageKey(d) != CoverageKey(c))
             ? c with { State = "Partial", Mode = "Partial", Authoritative = false } : c).ToList();
-        foreach (var declaration in incoming.ReferenceCoverage ?? [])
+        foreach (var supplied in incoming.ReferenceCoverage ?? [])
         {
+            // Keeping an installed card means this incoming scope was not adopted
+            // completely. Do not certify it or remove the chosen older identity.
+            var declaration = retainedIncoming.Any(c => OwnedScope(c, supplied))
+                ? supplied with { State = "Partial", Mode = "Partial", Authoritative = false, Source = null, CatalogueFingerprint = null,
+                    ReviewReason = "Installed references were explicitly retained instead of the conflicting incoming cards; coverage remains unverified." }
+                : supplied;
             ValidateCoverage(declaration, edition);
             var prior = coverage.FirstOrDefault(c => CoverageKey(c) == CoverageKey(declaration));
             coverage.RemoveAll(c => CoverageKey(c) == CoverageKey(declaration));
@@ -99,7 +162,7 @@ public static class ReferenceMerge
             }
         }
         foreach (var card in cards.Where(c => !changes.Any(ch => ch.Id == c.Details!.Id && ch.SourceId == c.Details.SourceId))) Report("Retained", card);
-        return new(cards, coverage, changes);
+        return new(cards, coverage, changes) { Conflicts = conflicts, Resolutions = appliedChoices };
     }
     public static string CoverageKey(ReferenceCoverage c) => DataJson.Write(new[] { c.SourceId, c.Edition, ReferenceModel.Key(c.Category), ReferenceModel.Key(c.Faction), ReferenceModel.Key(c.Detachment) });
     public static bool OwnedScope(ReferenceCard c, ReferenceCoverage scope) => c.Details!.SourceId == scope.SourceId && c.Details.Edition == scope.Edition
@@ -124,6 +187,7 @@ public static class ReferenceMerge
             ("Effect", a.Details.Effect, b.Details.Effect), ("Restrictions", a.Details.Restrictions, b.Details.Restrictions),
             ("Applicability", ReferenceModel.LogicalKey(a), ReferenceModel.LogicalKey(b)),
             ("Modifiers", ReferenceModel.ModifierContent(a), ReferenceModel.ModifierContent(b)),
+            ("Weapons", DataJson.Write(a.Weapons ?? []), DataJson.Write(b.Weapons ?? [])),
             ("Visibility", DataJson.Write(a.Applicability), DataJson.Write(b.Applicability)),
             ("Warlord restrictions", DataJson.Write(a.WarlordRestrictions ?? []), DataJson.Write(b.WarlordRestrictions ?? [])) })
             if (ReferenceModel.Clean(left) != ReferenceModel.Clean(right)) result.Add(name);

@@ -1,12 +1,36 @@
-# GrimList development and testing
+# GrimList development
 
-Use this guide to build the checked-in Windows application, exercise its regression checks and inspect imported data. The shared projects target .NET 10; the desktop frontend uses WPF and its Windows SQLite adapter. The current regression harness also uses that adapter. The MAUI Android toolchain is installed and physical-device builds have passed; see [AGENTS.md](../AGENTS.md) and the current `docs/distribution` release notes. Older [Android verification](android-verification.md) notes describe historical limitations.
+Use this guide to set up a machine, build and run both apps, debug problems and maintain data. Test commands and flags are in [Testing](testing.md); packaging is in [Deployment](deployment.md).
 
-See [How GrimList works](architecture.md) for the code map and [Data and storage](data-and-storage.md) before using maintenance commands against a library.
+See [How GrimList works](architecture.md) for the design and [Data and storage](data-and-storage.md) before using maintenance commands against a library. Older [Android verification](android-verification.md) notes describe historical limitations.
+
+## Setup
+
+| Tool | Needed for | Notes |
+| --- | --- | --- |
+| .NET 10 SDK | Everything | Not pinned. Earlier notes record 10.0.302; TODO: confirm the installed version. |
+| Windows 10/11 | Desktop, tests | Tests use the Windows SQLite adapter. |
+| MAUI Android workload | Android builds | `dotnet workload install maui-android`. TODO: confirm it is installed. |
+| JDK 21 and Android SDK | Android builds | Earlier notes record platform 36 and build-tools 36.0.0; TODO: confirm. |
+| Python 3.12 | Scripts, MSI builder | 3.12.1 was present on 2026-12-29. The MSI builder needs `msilib`, removed in 3.13. |
+| `pdftotext` (Poppler or Xpdf) | Full test run, PDF import | Not needed to build, edit rosters or export PDFs. |
+| Node.js | Yellowscribe export check only | Optional. |
+
+### Environment variables
+
+| Variable | Used by | Purpose |
+| --- | --- | --- |
+| `GRIMLIST_PDFTOTEXT` | Desktop, tests, `scripts/check_pdf_exports.py` | Full path to `pdftotext`. Optional if it is on `PATH`. |
+| `ANDROID_HOME` | `scripts/Verify-AndroidRelease.py` | Android SDK path. |
+| `JAVA_HOME` | Set by the Android publish script | Comes from `-JavaSdkDirectory`; you do not set it. |
+
+No secrets or `.env` file are needed.
 
 ## Build and launch
 
 Run commands from the repository root in PowerShell. The .NET 10 SDK is required for building or `dotnet run`. No external NuGet packages are referenced by the desktop solution; the separate mobile solution requires MAUI packages and the Android workload.
+
+TODO: confirm by running. The commands in this guide were checked against project files and source on 2026-12-29, not executed.
 
 ```powershell
 dotnet --version
@@ -30,6 +54,54 @@ Arguments after `--` go to GrimList. Relative data paths resolve from the workin
 
 `Directory.Build.props` enables nullable references, implicit usings and the latest compiler language version. It also ignores failed restore sources. There is no `global.json` pin in the current repository.
 
+`Start-GrimList.ps1` opens the live `.local` library. Use `--data-dir` with a disposable directory for anything experimental.
+
+### Android
+
+```powershell
+dotnet build src/GrimList.Mobile/GrimList.Mobile.csproj -p:JavaSdkDirectory="<jdk>" -p:AndroidSdkDirectory="<sdk>"
+```
+
+The usual paths are the defaults in `scripts/Publish-StandaloneAndroid.ps1`. To install a test build beside the real app, use an isolated identity; see [Deployment](deployment.md#test-identities).
+
+### Tools outside the solutions
+
+`GrimList.Bootstrap`, `GrimList.Performance` and `GrimList.WindowsPerformance` are in neither solution, so a solution build does not catch errors in them:
+
+```powershell
+dotnet build tools/GrimList.Bootstrap/GrimList.Bootstrap.csproj -m:1 -nr:false
+dotnet build tools/GrimList.Performance/GrimList.Performance.csproj -m:1 -nr:false
+dotnet build tools/GrimList.WindowsPerformance/GrimList.WindowsPerformance.csproj -m:1 -nr:false
+```
+
+### Build properties
+
+| Property | Effect |
+| --- | --- |
+| `IncludeSmokeChecks=true` | Compiles smoke checks into a Release desktop build. |
+| `IncludePerformanceChecks=true` | Adds diagnostics. On Android it also switches to `com.grimlist.perftest`. Never ship it. |
+
+## Everyday workflow
+
+1. Read the guide for the area you are changing, listed in [AGENTS.md](../AGENTS.md).
+2. Change Core or Application first, then both frontends if the behavior is visible.
+3. Run the closest focused check, then the full regression for shared behavior. See [Testing](testing.md).
+4. Build the Android project too when shared code changes; the desktop solution does not include it.
+5. Update the matching docs in the same change.
+
+## Debugging
+
+| Symptom | Check |
+| --- | --- |
+| Armies seem to be missing | Which data directory is open. The launcher uses `.local`; the executable uses `%LOCALAPPDATA%\GrimList`. |
+| Wrong or stale rules after a code change | Whether `LibraryRecoveryVersion` needs a new contract. Reproduce in a disposable directory, which starts without caches. |
+| "The library changed since preview" | Another operation changed the library. Preview again. |
+| A price is unknown | The unit's `PointsWarning`, then **Manage data → Repair missing points**. |
+| PDF import fails | Whether `pdftotext` can be found. Scanned PDFs need OCR first. |
+| A failed regression run | Its kept directory under `.local/tests` and the log. |
+| Android starts and closes at once | `scripts/check_android_startup.py <apk>`. Stale native intermediates are a known cause; the publish script cleans first. |
+| A locked compiler file during a build | Another build is running. Build one at a time with `-m:1 -nr:false`. |
+
 ## Publish a local build
 
 To create a framework-dependent output directory:
@@ -42,7 +114,7 @@ This is a local publish, not an installer or remote deployment. A framework-depe
 
 ## Core regression checks
 
-The tests are an executable harness, not an xUnit/NUnit/MSTest project. Run the program to execute its checks:
+[Testing](testing.md) lists the preferred wrapper script, focused flags and how to add a check. This section maps areas to check files. The tests are an executable harness, not an xUnit/NUnit/MSTest project. Run the program to execute its checks:
 
 ```powershell
 dotnet run --project tests/GrimList.Tests/GrimList.Tests.csproj
@@ -110,7 +182,7 @@ The command implementation is [`tools/GrimList.Data/Program.cs`](../tools/GrimLi
 dotnet run --project tools/GrimList.Data/GrimList.Data.csproj -- <command> <arguments>
 ```
 
-Angle-bracket arguments below are placeholders. Quote paths with spaces. The program's fallback usage line is shorter than its full implemented command set; consult the dispatch branches when extending commands.
+Angle-bracket arguments below are placeholders. Quote paths with spaces. This table covers the maintenance commands; [Interfaces](interfaces.md#data-cli) lists every command, grouped by whether it writes to a library. The program's fallback usage line is shorter than its full implemented command set; consult the dispatch branches when extending commands.
 
 | Command and arguments | Effect |
 | --- | --- |
@@ -121,7 +193,7 @@ Angle-bracket arguments below are placeholders. Quote paths with spaces. The pro
 | `refresh-muster <data-dir> <cached-repository.zip> <report-dir> [--apply]` | Rebuilds matching-provenance detachment keyword metadata; optional application. |
 | `import-bsdata-all <data-dir> <edition> [repository.zip]` | Imports all armies from a ZIP or download and immediately applies the merged library after writing backups. |
 | `build-mfm-detachments <faction> <table.txt> <source.json> <output.json>` | Writes a reference package from a detachment table and source metadata. |
-| `references <discover/acquire/import-snapshot/parse/build-pack/audit/update> [options]` | Generic source acquisition, immutable snapshots, matching and portable pack preparation. See [Reference acquisition](reference-acquisition.md). |
+| `references <plan-factions/plan/discover/acquire/import-snapshot/parse/build-pack/audit/update> [options]` | Generic source acquisition, immutable snapshots, matching and portable pack preparation. See [Reference acquisition](reference-acquisition.md). |
 | `import-rules <data-dir> <rules.json>` | Backs up and immediately imports reference rules. |
 | `migrate-detachment-dispositions <data-dir>` | Immediately migrates stored disposition metadata. |
 | `repair-loadout-limits <data-dir> <catalogue.json>` | Immediately applies the targeted loadout-limit repair from catalogue data. |
@@ -140,4 +212,4 @@ Keep game calculations and catalogue interpretation in Core, with Desktop respon
 
 For imported data changes, preserve source metadata and stable identities, test a representative unsupported/invalid case, and verify persistence or merge behavior when the stored shape changes. Use matching existing checks instead of relying only on a screenshot.
 
-Update the guide closest to the behavior: [Using GrimList](user-guide.md) for workflows, [How GrimList works](architecture.md) for implementation, and [Data and storage](data-and-storage.md) for import/persistence contracts. Keep sample prices explicitly historical or synthetic. Avoid presenting a cached catalogue audit as proof about a later source revision.
+Update the guide closest to the behavior: [Using GrimList](user-guide.md) for workflows, [How GrimList works](architecture.md) for implementation, [Data model](data-model.md) for records and tables, [Data and storage](data-and-storage.md) for import/persistence behavior, and [Interfaces](interfaces.md) for contracts and commands. [Conventions](conventions.md) holds the full rule set. Keep sample prices explicitly historical or synthetic. Avoid presenting a cached catalogue audit as proof about a later source revision.

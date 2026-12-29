@@ -1,0 +1,65 @@
+GrimList 0.2.42 — Windows and Android
+2026-12-25
+
+The final installers are 0.2.43, with the same catalogue and an additional
+manual catalogue import fix. See release-0.2.43.txt.
+
+The first launch after installation activates the included December 25
+catalogue on both platforms. This replaces the active catalogue in one
+SQLite transaction and retains saved army records, battle files, editor
+context and previous catalogue snapshots. The same packaged revision
+runs once per device database. Later manual updates stay active across
+restarts. Update data, Download from URL, local import and Wahapedia
+refresh remain available.
+
+The installer catalogue is grimlist-11e-2026.12.25.1, installation
+revision 1. Its source is the corrected installed Windows catalogue
+accepted by the user. It contains 2,211 units, 2,093 with price schedules,
+36 factions, 668 detachments and 5,959 reference records, of which
+2,910 are active Wahapedia stratagems. All 1,541 prices in the retained
+December MFM package match. Provenance dates and open review items travel
+with the library. Neither installer contains the PC's armies or database.
+
+Local delivery
+
+GrimList-0.2.42-win-x64.msi (118,321,152 bytes)
+78522b8cc143ac935f2688b1be7d82c05cc8bf2a5ccd397ea364dd6f56695e85
+Product code {78D608E8-2C89-5D1F-A79E-8A65B6513914}
+Upgrade code {5F1E3A2A-2390-5993-A9F9-4AF11C89E68A}
+The Windows installer is unsigned and includes the private .NET Desktop
+runtime 10.0.10.
+
+GrimList-Android-0.2.42.apk (144,763,013 bytes)
+e8d4d3ac3c65dc1241aaf99f66ab09e8bfeb1bce1b1a486aab6d51b01b190b2b
+Package com.grimlist.mobile, version code 43, ARM64 and x64.
+Certificate SHA-256
+9be9c191c53dc33ee955dcaedad94868fe4a4e6817a1fb30187ac0baf7f28f25
+
+The 0.2.42 delivery folder includes the verified MSI, APK, installation
+instructions and SHA-256 sums. Close GrimList before running the MSI.
+Install the Android APK over the existing app. Open GrimList afterward
+to activate the catalogue.
+
+Verification
+
+The Windows MSI passed all 19 package checks. Its extracted app passed
+15 native offline checks including first launch, the Custodes detachment
+picker, the 390-point Mortarion roster, and save and reopen. Both MSI
+welcome and cancel checks passed. The live PC installation was read for
+export and backed up; installation was rehearsed on copies.
+
+Rehearsals with the fixed and earlier affected PC databases matched the
+complete packaged catalogue on reopen and preserved all 12 army records
+in each copy, including all 76 and 75 entries respectively. The accepted
+copy produced no new roster review messages. An injected migration
+failure rolled back the active catalogue and allowed a successful retry.
+Separate checks passed for retaining a manual update on later launches,
+direct URLs, Wahapedia links and the included stratagem export.
+
+The Android APK passed all eight signature, identity, ABI, archive and
+startup-binding checks. The build reported the existing mismatched debug
+symbols warning and the verified APK contains no PDB files.
+
+Evidence and the neutral source export are under
+artifacts/distribution-evidence/release-0.2.42/. The verified pre-release
+PC backup is artifacts/database-backups/catalogue-release-20261225-170343/.

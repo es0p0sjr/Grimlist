@@ -20,6 +20,9 @@ tests/fixtures/wahapedia/snapshots/parsed/
 /[0-9]*.[0-9]*.[0-9]*/
 /AndroidDetachFixExport/
 
+# Independent master-data project; keep its data/history outside application uploads.
+/GrimList.DataLibrary/
+
 # Signing material, credentials and machine-local settings.
 *.keystore
 *.jks

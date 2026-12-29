@@ -2,6 +2,23 @@
 
 An offline army manager for Warhammer 40,000 on Windows and Android, with a dark interface. C# / .NET 10, WPF, .NET MAUI, and SQLite. No account, cloud storage, telemetry, artwork, or private GW APIs.
 
+## Download and install
+
+**[Open GrimList releases and downloads](https://github.com/es0p0sjr/GrimList/releases)**
+
+The current local installers are **GrimList 0.2.43** for Windows and Android. Open **Manage data** to download from a source URL or review the included December 25 Wahapedia stratagem export. When published, the release's **Assets** will contain these files.
+
+| Platform | Installer |
+| --- | --- |
+| Windows 10/11 x64 | `GrimList-0.2.43-win-x64.msi` |
+| Android 11 or newer | `GrimList-Android-0.2.43.apk` |
+
+The first installer upload is pending. GitHub's automatic **Source code** ZIP contains the project source, not an installer.
+
+Windows includes its own .NET runtime. On Android, install the APK over your existing GrimList app to retain saved data; do not uninstall or clear storage. The Windows MSI is unsigned, and the Android APK uses the existing community development certificate.
+
+The first launch after installing activates the included December 25 catalogue on both platforms and replaces the active one. Close GrimList, install the update, then open it normally. Saved armies, battles and earlier catalogue snapshots remain, and selections for retired units or detachments require review. Updates you apply later stay active.
+
 ## Documentation
 
 Start with the guides below for a walkthrough of the current application and its implementation. The rest of this README retains the detailed feature notes and development history.
@@ -9,9 +26,16 @@ Start with the guides below for a walkthrough of the current application and its
 | Guide | What it explains |
 | --- | --- |
 | [Using GrimList](docs/user-guide.md) | First launch, importing data, building and checking an army, Play mode, exports, backups and troubleshooting. |
-| [How GrimList works](docs/architecture.md) | Project structure, application state, calculations, rule evaluation, attachments, loadouts and the source files behind each feature. |
-| [Data and storage](docs/data-and-storage.md) | Dataset structure, import stages, update merging, provenance, SQLite tables and recovery. |
-| [Development and testing](docs/development.md) | Build and launch commands, isolated libraries, regression checks, desktop smoke checks and data maintenance tools. |
+| [How GrimList works](docs/architecture.md) | Components, application state, calculations, rule evaluation, attachments, loadouts and the source files behind each feature. |
+| [Codebase structure](docs/codebase-structure.md) | Where each project, tool and script lives. |
+| [Data model](docs/data-model.md) | Records, SQLite tables, snapshot formats and files on disk. |
+| [Data and storage](docs/data-and-storage.md) | Dataset format, import stages, update merging, provenance and recovery. |
+| [Interfaces](docs/interfaces.md) | Service classes, platform contracts, command-line tools and file formats. |
+| [Development](docs/development.md) | Setup, build and launch commands, debugging and data maintenance tools. |
+| [Testing](docs/testing.md) | Regression checks, focused runs, fixtures and smoke checks. |
+| [Deployment](docs/deployment.md) | Versioning, packaging, verification and delivery. |
+| [Conventions](docs/conventions.md) | Rules that changes must follow. |
+| [Glossary](docs/glossary.md) | Game and project terms. |
 | [Shared architecture and Android](docs/android-architecture.md) | Shared editing/import services, injected persistence, lifecycle state and extraction status. |
 | [Android verification](docs/android-verification.md) | Android setup, recorded runtime acceptance and the reference-based mobile interface checks. |
 
@@ -25,13 +49,13 @@ Double-click **Start-GrimList.cmd**, or run:
 
 Requires the .NET 10 SDK. The launcher stores your database in `.local/grimlist.db` beside this repository. Launching the built executable directly uses `%LOCALAPPDATA%\GrimList` instead. Override with `--data-dir <directory>`.
 
-The app starts with an empty points library. It does not bundle invented or potentially stale game prices.
+On the first launch after installing a version with a new bundled catalogue, GrimList activates that catalogue offline and preserves saved armies. **Update data** checks the versioned GrimList MFM points package. **Manage data** also offers the included catalogue, local imports and **Download from URL** for later updates.
 
 ## Build an army
 
 The home screen contains compact army tiles, a **+** tile to create a list, and a search tile. Each army tile shows its faction, detachment and points total; its **•••** menu duplicates or deletes it. Factions are presented in coloured groups matching the supplied War Organ layout references.
 
-1. Click **Update data** on the home screen or roster toolbar to download all army catalogues for the library's edition (11 when unspecified). Alternatively, open **Manage data**, leave **BSData + MFM** selected, choose **10th edition** or **11th edition**, then **Download data**. BSData defaults to **Points + datasheets**, including categories, army rules and detachment metadata where available. Review the faction count, changes and warnings, then **Apply update**. Downloads use GitHub; no GW account is required.
+1. In a current source build, click **Update data** on the home screen or roster toolbar to check the GrimList points package for 11th edition. Review unit prices, warnings and affected armies, then choose **Apply update**. **Manage data** also offers the preserved offline library, **MFM points only** and **BSData + MFM (legacy online)**.
 2. Alternatively, use **Choose local source**. For BSData, save the matching repository with GitHub's **Code → Download ZIP** and choose that ZIP here. This includes shared catalogues and the game system. Individual `.cat`/`.json` catalogues are supported when their required entries are available; missing dependencies are reported. GrimList JSON and MFM PDF/text imports remain available. **MFM points only** is an optional provider in the selector.
 For 11th edition, online updates also fetch the [versioned MFM mirror](https://github.com/BSData/wh40k-11e-mfm). Matching unit prices take priority over catalogue prices and survive later BSData updates. Review shows coverage, observation dates and unmatched/unsupported units. Equipment, enhancement and detachment costs retain their existing catalogue sources. See [MFM unit points](docs/data-and-storage.md#mfm-unit-points).
 
@@ -98,7 +122,7 @@ Shortcuts: `Ctrl+K` search, `Ctrl+N` new army, `Ctrl+S` save, `Ctrl+Z` undo and 
 
 The unit library has independent **Hide Legends** and **Hide Crucible** filters. They match labels in imported unit names, categories and keywords, combine with search and **Fits remaining**, and leave existing roster entries intact. Both start off and retain their selection while the app is open. The BSData importer currently excludes Legends at import time; turning off the filter shows only units already in the library.
 
-Invulnerable saves appear as a separate badge underneath SV, matching `pictureReferences/InvulSave.png`. The value comes from the imported characteristic; absent values stay hidden. Multiple model profiles retain their own save badges.
+Invulnerable saves appear as a separate badge underneath SV. The value comes from the imported characteristic; absent values stay hidden. Multiple model profiles retain their own save badges.
 
 Choose a warlord from the roster's **Warlord** selector. Selection is saved by roster entry, appears beside that entry and in text exports, and survives army duplication and undo/redo. An imported **Supreme Commander** ability or unconditional BSData Warlord minimum automatically selects that unit and takes precedence over a manual choice. Mortarion uses the latter representation in BSData. If several units require the role, choose among them; removing the chosen unit clears the selection unless another sole mandatory warlord remains. Existing libraries need a one-time **Datasheets only** refresh to capture BSData's newly supported Warlord constraints; saved prices are preserved.
 
@@ -118,7 +142,7 @@ Detachment choices and DP costs come from dataset metadata. Factions without DP 
 
 The adapter reads [BSData 10e](https://github.com/BSData/wh40k-10e) BattleScribe XML or [BSData 11e](https://github.com/BSData/wh40k-11e) JSON. It requests the repository's current `main` commit, downloads an archive pinned to that commit, and resolves shared entries by ID. The recorded date is the commit date, not an official points publication date. Local files record catalogue revision and content hash, leaving the unknown commit date blank.
 
-The adapter discovers playable army catalogues in the repository and imports their native units, model-count price bands and supported copy surcharges. Shared libraries and the game system supply definitions without appearing as separate armies. Space Marine chapters inherit common marine units, with chapter overrides taking precedence. Unrelated allied catalogue roots do not become unconditional native choices. Existing Death Guard identities are preserved. It retains the largest model count in each equal-price band, such as 5/7/10 models. The library and roster display **Epic Heroes → Characters → Battleline → Dedicated Transports → Vehicles → Others → Allies**, without changing the underlying roster order used to calculate copy surcharges. Only the Dedicated Transport keyword grants that category; Transport alone does not. Allies remain grouped under Allies. Monsters and other units without a matching keyword appear under Others.
+The adapter discovers playable army catalogues in the repository and imports their native units, model-count price bands and supported copy surcharges. Shared libraries and the game system supply definitions without appearing as separate armies. Space Marine chapters inherit common marine units, with chapter overrides taking precedence. Unrelated allied catalogue roots do not become unconditional native choices. Existing Death Guard identities are preserved. It retains the largest model count in each equal-price band, such as 5/7/10 models. The library and roster display **Epic Heroes → Characters → Battleline → Dedicated Transports → Vehicles → Monsters → Others → Allies**, without changing the underlying roster order used to calculate copy surcharges. Only the Dedicated Transport keyword grants that category; Transport alone does not. Allies remain grouped under Allies. Units without a matching keyword appear under Others.
 
 Army and detachment rules are assigned to the owning faction, including linked detachment definitions and multiple dispositions. BSData enhancement cards without readable bearer restrictions remain reference-only. If an existing supplemental card contains eligibility, the importer retains that complete card and its source with a review warning. Stratagems absent from BSData still require supplemental reference data. Complex faction-specific legality and conditional pricing are not inferred.
 
@@ -156,7 +180,7 @@ For a reproducible offline audit, run `dotnet run --project tools/GrimList.Data 
 
 ## Allies and transports
 
-The library and roster group units as **Epic Heroes, Characters, Battleline, Dedicated Transports, Vehicles, Others, Allies**. Native units with the Dedicated Transport keyword appear under Dedicated Transports, including previously imported vehicles. Other transports remain in their normal category. Allies always appear under Allies, including their transports. Their original identity, faction, prices and datasheets remain intact.
+The library and roster group units as **Epic Heroes, Characters, Battleline, Dedicated Transports, Vehicles, Monsters, Others, Allies**. Native units with the Dedicated Transport keyword appear under Dedicated Transports, including previously imported vehicles. Other transports remain in their normal category. Allies always appear under Allies, including their transports. Their original identity, faction, prices and datasheets remain intact.
 
 Add, quick-add and Duplicate enforce a per-datasheet limit of **3 at 2,000 points**, doubled to **6 for Battleline or Dedicated Transports**. In 11th-edition Incursion (1,000 points), these limits are **2 and 4**. Epic Heroes remain limited to one; a narrower explicit `MaxCopies` limit is also respected. Other/custom game sizes retain the 3/6 ceiling rather than inferring extra slots. Model count and copy-based points surcharges do not change the number of permitted units. See the [11e Muster Your Army rules](https://wahapedia.ru/wh40k11ed/the-rules/core-rules/).
 
@@ -251,10 +275,12 @@ Equipment notes describe available choices but do not enforce them. Current data
 
 ## Development and checks
 
-Current community-test packages are version **0.2.20**. See
-[community testing instructions](docs/distribution/community-testing-0.2.20.md)
-for installation, updates, testing priorities and bug reports. Developer/agent
-handoff, source provenance and release procedures are in [AGENTS.md](AGENTS.md).
+The latest packages are version **0.2.43**; see the
+[release note](docs/distribution/release-0.2.43.txt). The
+[0.2.20 community testing instructions](docs/distribution/community-testing-0.2.20.md)
+still describe testing priorities and bug reports, but their version numbers are old.
+Coding agents start with [AGENTS.md](AGENTS.md); release steps are in
+[Deployment](docs/deployment.md).
 
 Release builds use the existing project tree and reuse its build directories.
 Run `scripts/Publish-StandaloneAndroid.ps1` for APKs, or
@@ -262,7 +288,7 @@ Run `scripts/Publish-StandaloneAndroid.ps1` for APKs, or
 for Windows installers. After successful package verification, older numeric release
 folders in the same output channel are deleted automatically. Failed builds retain
 the previous release. Do not create per-task source copies or retain temporary test
-databases. See `AGENTS.md` for the build-storage policy.
+databases. See [Deployment](docs/deployment.md#automatic-cleanup) for the cleanup policy.
 
 Run PowerShell build scripts with `powershell -NoProfile -ExecutionPolicy Bypass -File <script>`.
 Retention checks: `scripts/Test-BuildRetention.ps1`. These use a disposable fixture;
@@ -277,7 +303,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Test-Regression.ps1
 - `src/GrimList.Application`: shared editing session, history, lifecycle state and import workflows.
 - `src/GrimList.Platform` and `src/GrimList.Persistence`: platform contracts and the common SQLite schema/repository.
 - `src/GrimList.Platform.Windows` and `src/GrimList.Desktop`: Windows adapters and the existing WPF frontend.
-- `src/GrimList.Mobile`: minimal MAUI Android frontend and Android adapters; build/device verification is pending the missing workload.
+- `src/GrimList.Mobile`: MAUI Android frontend and Android adapters.
 - `tests/GrimList.Tests`: dependency-free regression harness; synthetic fixtures and test databases stay under `.local/tests`.
 
 The Windows SQLite adapter calls `winsqlite3.dll`; the Android adapter uses Android SQLite through the same repository contract. The desktop solution requires no external NuGet packages. The separate mobile solution requires MAUI Controls and the `maui-android` workload. Both frontends reference the same rules and application services.

@@ -4,6 +4,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
-    <Version>0.2.29</Version>
+    <Version>0.2.43</Version>
   </PropertyGroup>
 </Project>

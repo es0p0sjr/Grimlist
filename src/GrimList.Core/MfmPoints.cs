@@ -16,6 +16,7 @@ public static class MfmPoints
         && source.Name.StartsWith("Munitorum Field Manual", StringComparison.OrdinalIgnoreCase)
         && Uri.TryCreate(source.Url, UriKind.Absolute, out var uri)
         && (uri.Host == "mfm.warhammer-community.com"
+            || uri.Host == "40k-rules.warhammer-community.com"
             || uri.Host == "assets.warhammer-community.com"
             || uri.Host == "github.com" && uri.AbsolutePath.StartsWith("/BSData/wh40k-11e-mfm/", StringComparison.OrdinalIgnoreCase));
 

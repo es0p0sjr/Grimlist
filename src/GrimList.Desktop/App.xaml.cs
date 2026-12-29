@@ -21,7 +21,7 @@ public partial class App : System.Windows.Application
             var progress = new Progress<string>(message => label.Text = message);
             repository = await Task.Run(() =>
             {
-                var opened = LibraryBootstrap.Open(new WindowsPaths(directory), new WindowsSqliteConnectionFactory(),
+                var opened = LibraryBootstrap.OpenInstalled(new WindowsPaths(directory), new WindowsSqliteConnectionFactory(),
                     progress: message => ((IProgress<string>)progress).Report(message));
                 try
                 {

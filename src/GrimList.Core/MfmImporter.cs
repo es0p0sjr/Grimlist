@@ -7,6 +7,9 @@ namespace GrimList.Core;
 public record ImportPreview(Dataset Dataset, List<string> Warnings)
 {
     public List<ReferenceChange> ReferenceChanges { get; init; } = [];
+    public List<ReferenceConflict> ReferenceConflicts { get; init; } = [];
+    public IReadOnlyDictionary<string, ReferenceConflictResolution> ReferenceResolutions { get; init; }
+        = new Dictionary<string, ReferenceConflictResolution>();
 }
 public static class MfmImporter
 {

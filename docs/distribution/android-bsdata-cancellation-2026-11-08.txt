@@ -1,0 +1,60 @@
+Android BSData cancellation investigation - 2026-11-08
+
+Physical observation
+Redmi 22101316UG, serial kjuoaevc95hagaz9, production com.grimlist.mobile,
+version 0.2.32/code 33. Installed base.apk SHA-256 matched the release:
+189bea817174d950aa595a5912b9c7de5ee16a9fee212f4cf487f55e273a1d54.
+
+ADB could inspect the UI and logs, but Android rejected input injection with
+INJECT_EVENTS permission errors, including after the user enabled the setting.
+The user therefore started the download manually. The agent monitored the
+existing production app; it did not successfully operate its controls.
+
+Local EET timeline (UI samples approximately every 17 seconds):
+16:15       First observation: Importing Adepta Sororitas (1/36).
+16:16:40    Black Templars (6/36).
+16:18:24    Dark Angels (12/36).
+16:20:11    Imperial Fists (20/36).
+16:21:21    Necrons (24/36).
+16:23:23    Space Wolves (29/36).
+16:24:34    Ultramarines (34/36).
+16:25:08    White Scars (35/36).
+16:25:26    White Scars (35/36), still processing.
+16:25:43    Dialog: "Import cancelled. Your current library and armies are
+            unchanged." No review screen appeared.
+
+The same process (PID 25746) survived. Two processing samples showed about
+170% CPU (approximately 1.7 cores), with PSS rising from about 688 MiB to
+973 MiB. The inspected app logs showed no fatal/OOM/cancellation stack.
+These are spot samples, not peak memory or a controlled performance test.
+
+Source diagnosis
+MainPage.Library.cs:77 creates CancellationTokenSource(TimeSpan.FromMinutes(10))
+for DownloadLibrary. The SAME token spans network acquisition, all 36 local
+catalogue imports, MFM points, reference refresh and preview preparation.
+BsDataArmies.cs:70 and BsDataImporter.cs:46/83 check this token while importing.
+MainPage.cs:113 catches every OperationCanceledException and labels it
+"Import cancelled", without recording the exception or distinguishing timeout
+from the Cancel button/Back action. The deadline can be observed after ten
+minutes at the next cooperative cancellation check.
+
+The observed roughly ten-minute failure during active local parsing matches
+this automatic deadline. The download had succeeded sufficiently to enter
+ImportAll; this failure was before MFM/reference refresh and preview, not an
+observed GitHub HTTP failure. The exact start tap and cancellation-token state
+were not instrumented, and the production app is not debuggable, so the timer
+attribution combines UI timing and source control flow rather than a captured
+managed exception stack. No cancellation was sent by the agent.
+
+Required correction / remaining acceptance
+Separate user cancellation from request timeouts. A fixed ten-minute deadline
+for the entire operation can discard a valid all-faction import on this phone.
+Keep bounded network requests and explicit user cancellation, allow local
+processing to finish, and distinguish actual timeouts in errors/diagnostics.
+Verify a complete physical-phone run reaches Review import before claiming
+this bug resolved. Preserve the explicit review/apply boundary.
+
+This investigation changed documentation only. No code, package, installed
+app or active library was changed; no Apply action was taken. No tests/builds
+were run. The final error dialog was left visible. Detailed temporary UI
+samples were condensed into this note.
