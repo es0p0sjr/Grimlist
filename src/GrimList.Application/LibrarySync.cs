@@ -76,7 +76,7 @@ public sealed class LibrarySync(IArmyRepository repository)
             var (release, origin) = await DataPackageRelease.AcquireAsync(client, null, cancellation).ConfigureAwait(false);
             return new DataDownload(release, origin);
         }, cancellation);
-        var exportTask = TryAsync(() => WahapediaStratagemExport.DownloadAsync(client, cancellation), cancellation);
+        var exportTask = TryAsync(() => WahapediaStratagemExport.DownloadPublishedAsync(client, cancellation), cancellation);
         await Task.WhenAll(dataTask, exportTask).ConfigureAwait(false);
 
         // Every source changes the same working copy, in this order: units, costs, Stratagems, official errata, checklist.

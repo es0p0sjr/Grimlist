@@ -9,8 +9,8 @@ using GrimList.Core;
 namespace GrimList.Application;
 
 /// <summary>
-/// Safety rules shared by the files on the data-points release: the MFM points (format 1) and
-/// the GrimList data package (format 2). Name is used in error messages, Label in the origin shown to the user.
+/// Safety rules shared by the files that the project publishes on GitHub: the MFM points (format 1, a release asset) and
+/// the GrimList data package (format 2, in the sync folder on main). Name is used in error messages, Label in the origin shown to the user.
 /// </summary>
 internal sealed record ReleasePackage(Uri DownloadUri, int FormatVersion, int MaximumBytes, string Name, string Label)
 {
@@ -76,10 +76,10 @@ internal sealed record ReleasePackage(Uri DownloadUri, int FormatVersion, int Ma
         var uri = DownloadUri;
         for (var hop = 0; hop < 4; hop++)
         {
-            if (!Allowed(uri)) throw new InvalidDataException($"The {Name} redirected outside the GrimList release host.");
+            if (!Allowed(uri)) throw new InvalidDataException($"The {Name} redirected outside the GrimList download host.");
             using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
             if (!Allowed(response.RequestMessage?.RequestUri ?? uri))
-                throw new InvalidDataException($"The {Name} left the GrimList release host.");
+                throw new InvalidDataException($"The {Name} left the GrimList download host.");
             if ((int)response.StatusCode is >= 300 and < 400 && response.Headers.Location != null)
             { uri = new Uri(uri, response.Headers.Location); continue; }
             response.EnsureSuccessStatusCode();
@@ -90,7 +90,8 @@ internal sealed record ReleasePackage(Uri DownloadUri, int FormatVersion, int Ma
         throw new InvalidDataException($"Too many redirects for the GrimList {Name}.");
     }
 
-    private bool Allowed(Uri uri) => uri == DownloadUri || (uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort
+    // Only release assets are served through a redirect. A file in the repository comes from its own address.
+    private bool Allowed(Uri uri) => uri == DownloadUri || (DownloadUri.Host == "github.com" && uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort
         && uri.UserInfo.Length == 0 && uri.Host is "release-assets.githubusercontent.com" or "objects.githubusercontent.com");
 
     /// <summary>Running numbers are only comparable within one family of files. Between families only the date counts.</summary>

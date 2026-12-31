@@ -316,7 +316,7 @@ internal static class DataPackageChecks
 
     private static void RunPackage(Action<string, Action> test, string root)
     {
-        test("The data package download follows only GitHub asset redirects and falls back truthfully", () =>
+        test("The data package comes only from its own GitHub address and falls back truthfully", () =>
         {
             var bytes = Included(); var included = Read(bytes);
             (DataPackageRelease Release, string Origin) Acquire(Func<Uri, HttpResponseMessage> respond)
@@ -327,19 +327,16 @@ internal static class DataPackageChecks
             static HttpResponseMessage Ok(byte[] content) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(content) };
             static HttpResponseMessage To(string address) => new(HttpStatusCode.Redirect) { Headers = { Location = new(address) } };
             Check(included is { ReleaseId: "grimlist-data-11e-2026.12.31.5", Corrections.Errata.Count: 651, Errata.Count: 870, Units.Count: 1651, Detachments.Count: 539, Enhancements.Count: 1491, Review.Count: 142, DelistedEnhancements.Count: 192 }, "Unexpected included package");
-            foreach (var host in new[] { "release-assets.githubusercontent.com", "objects.githubusercontent.com" })
-            {
-                List<Uri> asked = [];
-                var online = Acquire(uri => { asked.Add(uri); return uri.Host == "github.com" ? To($"https://{host}/file") : Ok(bytes); });
-                Check(online.Origin == "Downloaded GrimList data package" && online.Release.ContentSha256 == included.ContentSha256
-                    && asked[0].AbsoluteUri == "https://github.com/es0p0sjr/GrimList/releases/download/data-points/grimlist-data-11e.json" && asked.Count == 2, "Redirect to " + host);
-            }
+            List<Uri> asked = [];
+            var online = Acquire(uri => { asked.Add(uri); return Ok(bytes); });
+            Check(online.Origin == "Downloaded GrimList data package" && online.Release.ContentSha256 == included.ContentSha256
+                && asked.Single() == DataPackageRelease.DownloadUri, "Wrong download");
             foreach (var status in new[] { HttpStatusCode.NotFound, HttpStatusCode.Forbidden, HttpStatusCode.TooManyRequests, HttpStatusCode.BadGateway })
                 Check(Acquire(_ => new(status)) is { Origin: "Included data package · online source unavailable" } missing && missing.Release.ContentSha256 == included.ContentSha256, "Fallback for " + status);
-            foreach (var address in new[] { "https://example.test/file", "http://objects.githubusercontent.com/file", "https://objects.githubusercontent.com:8443/file", "https://user@objects.githubusercontent.com/file" })
-                Refused(() => Acquire(uri => uri.Host == "github.com" ? To(address) : Ok(bytes)), "redirected outside", address);
+            foreach (var address in new[] { "https://example.test/file", "https://objects.githubusercontent.com/file", "https://raw.githubusercontent.com/other/file", "http://objects.githubusercontent.com/file", "https://objects.githubusercontent.com:8443/file", "https://user@objects.githubusercontent.com/file" })
+                Refused(() => Acquire(uri => uri == DataPackageRelease.DownloadUri ? To(address) : Ok(bytes)), "redirected outside", address);
             var hops = 0;
-            Refused(() => Acquire(_ => { hops++; return To("https://objects.githubusercontent.com/again"); }), "Too many redirects", "endless redirects");
+            Refused(() => Acquire(_ => { hops++; return To(DataPackageRelease.DownloadUri.AbsoluteUri); }), "Too many redirects", "endless redirects");
             Check(hops == 4, "Hops: " + hops);
             var data = Library();
             var older = Acquire(_ => Ok(Envelope(Package(data, "grimlist-data-11e-2026.12.08.1"))));

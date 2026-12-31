@@ -19,6 +19,8 @@ public static partial class WahapediaStratagemExport
 {
     public const string PackId = "wahapedia-stratagems-11";
     public const string SourceUrl = "https://wahapedia.ru/wh40k11ed/the-rules/data-export/";
+    /// <summary>The copy of the export that Sync data reads, one ZIP so that its three files always belong together.</summary>
+    internal static readonly Uri PublishedUri = new(DataPackageRelease.PublishedFolder + "wahapedia-stratagems-11e.zip");
     private const string ExportRoot = "https://wahapedia.ru/wh40k11ed/";
     private const int FileLimit = 8_000_000;
     private const string FactionsFile = "Factions.csv";
@@ -29,6 +31,15 @@ public static partial class WahapediaStratagemExport
     private static readonly string[] filenames = [RevisionFile, FactionsFile, StratagemsFile];
     private static readonly UTF8Encoding utf8 = new(false, true);
 
+    /// <summary>Downloads the published copy for Sync data. Wahapedia itself is not contacted.</summary>
+    internal static async Task<byte[]> DownloadPublishedAsync(HttpClient client, CancellationToken cancellation)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        timeout.CancelAfter(TimeSpan.FromSeconds(60));
+        return await LibrarySourceLinks.DownloadAsync(client, PublishedUri, FileLimit, timeout.Token).ConfigureAwait(false);
+    }
+
+    /// <summary>Downloads the export from Wahapedia, for the manual refresh under Advanced.</summary>
     public static async Task<byte[]> DownloadAsync(HttpClient client, CancellationToken cancellation, Uri? exportRoot = null)
     {
         var root = exportRoot ?? new Uri(ExportRoot);

@@ -71,12 +71,12 @@ The included copy is compared only when it is newer than the installed GrimList 
 
 | Property | Value |
 | --- | --- |
-| Address | `https://github.com/es0p0sjr/GrimList/releases/download/data-points/grimlist-data-11e.json` |
+| Address | `https://raw.githubusercontent.com/es0p0sjr/Grimlist/main/sync/grimlist-data-11e.json` |
 | Envelope | `{"FormatVersion":2,"Sha256":"...","Data":{...}}`. The hash covers the raw `Data` text. |
 | Revision | `grimlist-data-11e-YYYY.MM.DD.N` in `Data.ReleaseId` |
 | Sections | `Units`, `Detachments`, `Enhancements`, `Review`, `Warnings`, and optionally `Errata`, the [errata checklist](data-and-storage.md#official-errata-checklist), and `Corrections`, the [approved errata](data-and-storage.md#official-errata), in which unknown fields are refused. A separate units package also has [`Datasheets`](data-and-storage.md#datasheets-from-a-units-package), in which unknown fields are refused. Other unknown sections are ignored. |
 | Limits | 16 MiB, 15 seconds, 4 requests including redirects |
-| Redirects | HTTPS to `release-assets.githubusercontent.com` or `objects.githubusercontent.com` only |
+| Redirects | None to another address. Only `mfm-points.json`, a release asset, may redirect to `release-assets.githubusercontent.com` or `objects.githubusercontent.com`. |
 | Sources | Every row must name an HTTPS page on `mfm.warhammer-community.com` or `40k-rules.warhammer-community.com` |
 
 The included copy is used when the address cannot be reached, answers 403, 404, 429 or a server error, or holds an older revision. A wrong hash, another host, an invalid row, or the same revision with other content than the included copy is an error and never falls back.
@@ -149,16 +149,25 @@ All calls are user-triggered.
 
 | Host | Purpose |
 | --- | --- |
-| `github.com` and its release asset hosts | The `data-points` release assets of this project: `grimlist-data-11e.json` and `mfm-points.json` |
+| `raw.githubusercontent.com` | The two files of **Sync data**, from the `sync/` folder on `main`: `grimlist-data-11e.json` and `wahapedia-stratagems-11e.zip` |
+| `github.com` and its release asset hosts | `mfm-points.json` on the `data-points` release, only under **Advanced** on Windows |
 | Any HTTPS host | A supported file whose URL the user enters under **Advanced** |
-| `wahapedia.ru` | The 11th-edition Stratagem export |
+| `wahapedia.ru` | The 11th-edition Stratagem export, only for **Refresh Wahapedia stratagems** and its download link under **Advanced** |
 | `40k-rules.warhammer-community.com` | The updates pages whose [official wording](data-and-storage.md#official-updates-pages) approved errata still need, only during **Sync data** |
 | Warhammer Community MFM pages | Official 10th-edition points |
 | `yellowscribe.link` | Roster upload, only on the user's explicit request |
 
 Links such as the 40kdc-data credit (`https://40kdc.alpacasoft.dev`) only open the browser; the app itself sends nothing there.
 
-`grimlist-data-11e.json` was not published when this was last checked (2026-12-30). Until it is, **Sync data** uses the included copy.
+### Stratagem file
+
+`wahapedia-stratagems-11e.zip` is the file behind the `wahapedia-stratagems` source, at `https://raw.githubusercontent.com/es0p0sjr/Grimlist/main/sync/wahapedia-stratagems-11e.zip`. Read by `WahapediaStratagemExport.DownloadPublishedAsync` and `ReadForSync`.
+
+- One ZIP with `Stratagems.csv`, `Factions.csv` and `Last_update.csv` of the same export. The ZIP and each file can have at most 8,000,000 bytes. The time limit is 60 seconds and no redirect is followed.
+- The revision is the time in `Last_update.csv`. An older export changes nothing.
+- There is no fallback to Wahapedia or to the export in the app: on a failure the installed Stratagems stay.
+
+GitHub can keep serving the previous version of both files for about five minutes after a push.
 
 ## Data CLI
 

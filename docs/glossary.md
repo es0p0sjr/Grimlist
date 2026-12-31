@@ -38,7 +38,7 @@ Terms used in the code and docs. Game terms are explained only as far as the app
 | CAT, GST | BSData catalogue and game-system files. |
 | MFM | Munitorum Field Manual: the published points document. |
 | MFM mirror | The former `BSData/wh40k-11e-mfm` repository with parsed points. It was removed; the name remains in stored source records. |
-| Wahapedia | Reference site used for stratagems and rules text. **Sync data** downloads its Stratagem export. |
+| Wahapedia | Reference site used for stratagems and rules text. **Sync data** downloads a copy of its Stratagem export from the `sync/` folder on GitHub; **Refresh Wahapedia stratagems** downloads it from the site. |
 | 40kdc-data | Community unit data, used only in local units packages while its [licence is open](data-and-storage.md#open-data-risks). |
 | Yellowscribe | External service that turns a `.ros` file into a Tabletop Simulator code. |
 | Edition | The game edition, stored as text: `"10"` or `"11"`. |

@@ -457,11 +457,11 @@ internal static partial class SmokeChecks
         {
             if (Hold) await Task.Delay(Timeout.Infinite, cancellation);
             var uri = request.RequestUri!;
-            var export = uri.AbsoluteUri.StartsWith("https://wahapedia.ru/wh40k11ed/", StringComparison.Ordinal);
+            var export = uri == WahapediaStratagemExport.PublishedUri;
             if (uri.Host == "40k-rules.warhammer-community.com") return new(HttpStatusCode.NotFound) { RequestMessage = request };
             if (!export && uri != DataPackageRelease.DownloadUri) throw new Exception("Unexpected address: " + uri);
             return new(export && ExportFails ? HttpStatusCode.InternalServerError : HttpStatusCode.OK)
-            { RequestMessage = request, Content = new ByteArrayContent(export ? ExportFile(uri.Segments[^1]) : Package()) };
+            { RequestMessage = request, Content = new ByteArrayContent(export ? ExportZip() : Package()) };
         }
         private byte[] Package()
         {
@@ -481,6 +481,17 @@ internal static partial class SmokeChecks
                 [new("alpha", "orks/alpha", "", "Orks", "Alpha", false, stats, [], [], []),
                     new("unit-fresh", "orks/fresh", "", "Orks", "Fresh Unit", true, stats, [new("Claw", "Melee", "Melee", "3", "3+", "4", "-1", "1", "")], ["Infantry"], ["Mystery"],
                         Options: [new(1, 45)], PointsSource: price)], []);
+        }
+        private byte[] ExportZip()
+        {
+            using var output = new MemoryStream();
+            using (var zip = new System.IO.Compression.ZipArchive(output, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+                foreach (var name in new[] { "Last_update.csv", "Factions.csv", "Stratagems.csv" })
+                {
+                    using var entry = zip.CreateEntry(name).Open();
+                    entry.Write(ExportFile(name));
+                }
+            return output.ToArray();
         }
         private byte[] ExportFile(string name) => Encoding.UTF8.GetBytes(name switch
         {

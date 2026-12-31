@@ -28,15 +28,13 @@ GrimList activates the included catalogue automatically on the first launch afte
 
 Windows and Android work the same way.
 
-Press **Sync data**. On Windows it is on the home screen, in the roster toolbar and in **Manage data**; on Android it is in the ☰ menu and in **Manage data**. The check starts at once and reads two sources: GrimList data (unit prices, detachment costs, enhancement costs and the list of official rule changes) and Wahapedia Stratagems. If an approved official rule change needs its official text, the check also reads that page of the official Warhammer 40,000 rules site and shows it as **Official rules pages**. GrimList never checks at startup or in the background. **Stop** ends a running check without changing anything.
+Press **Sync data**. On Windows it is on the home screen, in the roster toolbar and in **Manage data**; on Android it is in the ☰ menu and in **Manage data**. The check starts at once and reads two sources: GrimList data (unit prices, detachment costs, enhancement costs and the list of official rule changes) and Wahapedia Stratagems. Both files come from the GrimList project page on GitHub, so you get new data when the project publishes it there. If an approved official rule change needs its official text, the check also reads that page of the official Warhammer 40,000 rules site and shows it as **Official rules pages**. GrimList never checks at startup or in the background. **Stop** ends a running check without changing anything.
 
 If something changed, one review shows the number of changes for each kind, such as **Unit points**, **Detachments**, **Enhancements**, **Official errata** and **Official changes**. Open a kind to read its changes; an official erratum shows the old value, the new value and its date, or says which rule has new text. The review also shows saved armies with their points before and after, and below each army the units, enhancements and detachments whose cost changed. It lists entries that need a check and keep their installed data, grouped the same way, and shows the result for each source. **Apply** saves everything together. **Cancel** changes nothing. If there is nothing to apply, you see a message such as "Everything is up to date".
 
 If one source fails, the review still offers changes from the other and names the one that failed. When the GrimList data file cannot be reached, the copy included in the app is compared instead, if it is newer than your data. Wahapedia Stratagems have no such copy in a sync, so they stay as they are. Offline, you can therefore still get newer included data, and nothing else changes.
 
 On Windows, the arrow keys, Page Up and Page Down scroll the review, Tab moves to the groups and buttons, Space opens a group, and Esc works like **Cancel**. A very long group fills while you read it.
-
-The GrimList data file is not online yet (2026-12-30). Until it is, **GrimList data** shows "Not checked online" and the app uses its included copy.
 
 An old enhancement that is no longer in the official rules cannot be chosen any more. A saved army keeps it with its price, and the army check asks you to remove it.
 
@@ -215,7 +213,7 @@ To restore, close the app, preserve a copy of the current database, then replace
 | Symptom | What to check |
 | --- | --- |
 | Empty library or missing armies | Verify which data directory the launcher is using. A new directory starts empty. |
-| "GrimList data could not be checked online" | The file is not online yet, or the connection failed. The app compared its included copy instead. |
+| "GrimList data could not be checked online" | GitHub could not be reached or did not have the file. The app compared its included copy instead. |
 | Sync data or another download fails | Retry later. Your library is unchanged until Apply. Under **Advanced** you can use a file saved on your device. |
 | Missing linked entries | Use the complete BSData repository ZIP, including shared catalogues and the game system. |
 | Edition mismatch | Choose the matching edition and use separate data directories for different editions. |

@@ -20,7 +20,7 @@ Historical: Windows 0.2.39 to 0.2.41 performed a user-approved Custodes replacem
 
 ## GrimList data package
 
-Format 2 adds official detachment and enhancement costs to the unit prices. See [Interfaces](interfaces.md#grimlist-data-package) for the file, its address and limits. It also carries the [official errata checklist](#official-errata-checklist) and can carry [approved errata](#official-errata). The app includes the local candidate `grimlist-data-11e-2026.12.30.1`, built from the official pages (MFM v1.7) downloaded on 2026-12-29. It holds 1,651 unit schedules, 538 detachments, 1,383 enhancements, 870 checklist entries and 517 approved errata, and no datasheets. It is not published yet.
+Format 2 adds official detachment and enhancement costs to the unit prices. See [Interfaces](interfaces.md#grimlist-data-package) for the file, its address and limits. It also carries the [official errata checklist](#official-errata-checklist) and can carry [approved errata](#official-errata). The app includes `grimlist-data-11e-2026.12.31.5`, built from the official pages (MFM v1.7) downloaded on 2026-12-29. It holds 1,651 unit schedules, 539 detachments, 1,491 enhancements, 870 checklist entries, 651 approved errata and 192 delisted enhancements, and no datasheets. It is the first file in the [`sync/`](../sync/README.md) folder, which **Sync data** reads from GitHub.
 
 `DataPackageUpdate.Compose` changes a working copy in this order:
 
@@ -29,7 +29,7 @@ Format 2 adds official detachment and enhancement costs to the unit prices. See 
 3. Detachment and enhancement costs, through `OfficialCosts.Apply`. Missing detachments are added.
 4. If a detachment changed, the same normalization as saving, so the review shows what is stored.
 
-`LibrarySync` then reads the Wahapedia export against that copy. An added detachment therefore gets its Stratagems in the same review, also when the export revision is already installed. `DataPackageUpdate.ComposeErrata` then writes the [official errata](#official-errata), and `ComposeChecklist` runs last, because it compares the finished text. A local package file changes datasheets, costs, errata and the checklist only; the next Sync data adds the export's Stratagems.
+`LibrarySync` then reads the [published Wahapedia export](interfaces.md#stratagem-file) against that copy. An added detachment therefore gets its Stratagems in the same review, also when the export revision is already installed. `DataPackageUpdate.ComposeErrata` then writes the [official errata](#official-errata), and `ComposeChecklist` runs last, because it compares the finished text. A local package file changes datasheets, costs, errata and the checklist only; the next Sync data adds the export's Stratagems.
 
 - Only visible changes count: datasheets, prices, costs, dispositions, added detachments, errata and checklist entries. A new source for an equal value is stored with the next real change, but never causes a review by itself.
 - A package older than the installed data revision changes nothing. The revision of the installed errata counts too.
@@ -58,7 +58,7 @@ Both items were open on 2026-12-29. Neither is solved by the code.
 | Item | Situation | Rule until it is resolved |
 | --- | --- | --- |
 | 40kdc-data licence | The licence does not name `data/core`, where the unit data is. The project owner contacts the maintainer. | Build and test units packages locally only. Do not publish, embed or release anything with this unit data until the maintainer confirms the licence **and** the owner agrees. |
-| Included rules text | The app includes rules text: the packaged catalogue, the bundled references and the December 25 Wahapedia export. **Sync data** and **Refresh Wahapedia stratagems** also download Stratagem wording directly from Wahapedia. | The owner decided to keep this unchanged and to record the risk. The Sync data work left the included text unchanged. The GrimList data package holds no rules text. |
+| Included rules text | The app includes rules text: the packaged catalogue, the bundled references and the December 25 Wahapedia export. **Refresh Wahapedia stratagems** downloads Stratagem wording from Wahapedia, and **Sync data** downloads a copy of that export from the public `sync/` folder on GitHub. | The owner decided to keep this unchanged and to record the risk. The Sync data work left the included text unchanged. On 2026-12-31 the owner decided to publish the Stratagem export in `sync/`; official errata wording is still read only from the official pages. The GrimList data package holds no rules text. |
 
 ## MFM unit points
 
@@ -345,8 +345,8 @@ Muster selections store the granting Detachment/rule, roster entry ID and option
 
 ## Refresh Wahapedia stratagems
 
-**Sync data** includes this export. To load only the Stratagems,
-open **Manage data → Advanced** on an 11th-edition catalogue
+**Sync data** includes this export, from the copy in `sync/` on GitHub. To load only the
+Stratagems, directly from Wahapedia, open **Manage data → Advanced** on an 11th-edition catalogue
 and select **Refresh Wahapedia stratagems**. Review the export timestamp, card changes and any
 unmatched detachments, then apply. The updater checks `Last_update.csv`
 before and after fetching the faction and stratagem tables so two different

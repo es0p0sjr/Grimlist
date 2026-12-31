@@ -118,15 +118,30 @@ Known gap: package checks do not cover a full MSI install, repair, upgrade and u
 
 The latest note is [release-0.2.43.txt](distribution/release-0.2.43.txt). TODO: confirm whether any installer has been uploaded to GitHub Releases; the README says the first upload is pending.
 
-## GrimList data package
+## Publish data for Sync data
 
-The data for **Sync data** is delivered separately from the installers, as the asset `grimlist-data-11e.json` on the GitHub release tag `data-points`. Only the project owner approves and uploads it.
+The [`sync/`](../sync/README.md) folder on the `main` branch is what **Sync data** downloads, so a push to `main` that changes it is the publication. There is no server or release to maintain. Installers are not needed for new data. Only the project owner decides to publish.
 
-- The current candidate is `GrimList.DataLibrary/dist/grimlist-data-11e-2026.12.31.5/grimlist-data-11e.json`, SHA-256 `b0765fc508017c01d8a29a9f164918bae1c51acf55070f2618a8b3f2649c07d4`. The app includes the same file. It was not published on 2026-12-31. Release the app with the same file first: it gives official prices to entries that only this app version bundles, and versions before the new errata operations refuse the file.
-- That folder has no `PUBLISHING.md`. The upload steps are in the one of the earlier candidate, `grimlist-data-11e-2026.12.29.1`. Use the file and hash above instead of those in it.
-- On 2026-12-29 GitHub had no public release with this tag, and both asset addresses answered 404. The first upload must create the release. Mark it as a pre-release, so that it does not become the latest app release. Versions up to 0.2.43 read only `mfm-points.json`: upload it too if they should get points online, and do not remove it later.
-- New content always needs a higher revision. The app refuses a published file that has the revision of its included copy but other content.
-- Before the first upload, measure the time and memory of **Apply** on a real phone. No phone was measured. With the errata, on 2026-12-30, Apply took 65 seconds on an emulator with 4 GB, and 43 seconds with a peak of 3.1 GB on Windows. With 2 GB, Android stopped the app on the emulator during Apply.
+| File | Take over new content |
+| --- | --- |
+| `sync/grimlist-data-11e.json` | `python scripts/update_sync_data.py package <package.json>` |
+| `sync/wahapedia-stratagems-11e.zip` | `python scripts/update_sync_data.py stratagems` downloads the current export from Wahapedia; `--from <zip>` uses one that you have |
+
+1. Build the data package in `GrimList.DataLibrary` and check it there with `grimdata`.
+2. Run the command above. It refuses a damaged or older file, other content under a used revision, and 40kdc-data unit data. It never commits or pushes.
+3. Run `python -B scripts/update_sync_data.py check` and the harness with `--library-sync-only`, which reads the files in `sync/` with the app's own code.
+4. Commit only `sync/`, and push to `main`. The apps can still get the previous file for about five minutes.
+5. Press **Sync data** in an app with a test library.
+
+To withdraw a bad package, publish a corrected one with a higher revision. Apps ignore an older revision, so putting the previous file back does not undo an update that a user already applied.
+
+Limits:
+
+- An app refuses a whole package that has an errata operation it does not know. Release the app that knows the operation first, then publish.
+- The app refuses a published file that has the revision of its included copy but other content. New content always needs a higher revision.
+- Versions up to 0.2.43 do not read `sync/`. They look for `mfm-points.json` (format 1) on the GitHub release tag `data-points`, which did not exist on 2026-12-29. The current Windows build reads that file only under **Advanced**.
+- Do not rename the repository, the `main` branch or the folder: installed apps have the address built in.
+- No phone was measured. With the errata, on 2026-12-30, **Apply** took 65 seconds on an emulator with 4 GB, and 43 seconds with a peak of 3.1 GB on Windows. With 2 GB, Android stopped the app on the emulator during **Apply**.
 
 ## Update an installed app
 

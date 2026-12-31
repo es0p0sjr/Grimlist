@@ -114,6 +114,9 @@ Focus flags, passed with `--smoke-test`:
 python -B -m unittest tools.reference_acquisition.test_acquisition tools.reference_acquisition.test_collection tools.reference_acquisition.test_real_html tools.reference_acquisition.test_shared_sources tools.reference_acquisition.test_semantic_identity tools.reference_acquisition.test_coverage_cleanup
 
 python -B -m unittest discover -s tools/reference_audit -p "test_*.py" -v
+
+# The script that prepares sync/ (offline)
+python -B -m unittest scripts.test_update_sync_data
 ```
 
 ## Export checks

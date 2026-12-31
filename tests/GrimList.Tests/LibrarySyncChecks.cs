@@ -188,7 +188,7 @@ internal static class LibrarySyncChecks
                 Assert(preview.BaseRevision == revision && preview.CanApply && preview.Armies.Single() is { Before.Total: 150, After.Total: 160 }, "Wrong review.");
                 Assert(preview.Summary!.Counts.Single(c => c.Kind == "Unit points").Count == 1
                     && preview.Summary.Counts.Single(c => c.Kind == "Stratagems").Count > 0, "The review misses a source.");
-                Assert(site.Requests == 5, "Unexpected number of requests: " + site.Requests);
+                Assert(site.Requests == 2, "Unexpected number of requests: " + site.Requests);
                 new LibraryWorkflow(store).ApplyAsync(preview).GetAwaiter().GetResult();
             }
             using var reopened = WindowsServices.OpenStore(Path.Combine(root, "service-both"));
@@ -217,6 +217,30 @@ internal static class LibrarySyncChecks
             Assert(Data(redirected).State == SyncSourceState.Failed, "A redirect to another host was accepted.");
             var malformed = Check(store, new() { Export = name => Ok(name == "Stratagems.csv" ? [0xff, 0xfe, 0xfd] : ExportFile(name)) });
             Assert(Stratagems(malformed).State == SyncSourceState.Failed && malformed.Preview != null, "A malformed export stopped the check.");
+            foreach (var broken in new HttpResponseMessage[] { Ok([1, 2, 3]), new(HttpStatusCode.NotFound), new(HttpStatusCode.Redirect) { Headers = { Location = new("https://wahapedia.ru/wh40k11ed/") } } })
+            {
+                var unread = Check(store, new() { Export = _ => broken });
+                Assert(Stratagems(unread) is { State: SyncSourceState.Failed, Available: "" } && Data(unread).State == SyncSourceState.Changes, "An unusable Stratagem file was accepted: " + broken.StatusCode);
+            }
+        });
+
+        test("Both sync addresses are files in the sync folder on main, and the files there fit this app", () =>
+        {
+            const string address = "https://raw.githubusercontent.com/es0p0sjr/Grimlist/main/sync/";
+            Assert(DataPackageRelease.DownloadUri.AbsoluteUri == address + "grimlist-data-11e.json"
+                && WahapediaStratagemExport.PublishedUri.AbsoluteUri == address + "wahapedia-stratagems-11e.zip", "Wrong address.");
+            var folder = new DirectoryInfo(AppContext.BaseDirectory);
+            while (folder != null && !File.Exists(Path.Combine(folder.FullName, "GrimList.slnx"))) folder = folder.Parent;
+            byte[] Published(Uri uri) => File.ReadAllBytes(Path.Combine(folder!.FullName, "sync", uri.Segments[^1]));
+            var package = Published(DataPackageRelease.DownloadUri);
+            var published = DataPackageRelease.ReadAsync(new MemoryStream(package), default).GetAwaiter().GetResult();
+            var included = DataPackageRelease.ReadIncludedAsync().GetAwaiter().GetResult();
+            Assert(!ReleasePackage.IsOlder(published.ReleaseId, included.ReleaseId) && published.Datasheets == null
+                && (published.ReleaseId != included.ReleaseId || published.ContentSha256 == included.ContentSha256), "The published package is older, differs or has datasheets.");
+            using var store = Open(root, "service-published");
+            var result = Check(store, new() { Points = _ => Ok(package), Archive = Published(WahapediaStratagemExport.PublishedUri) });
+            Assert(Data(result).Available == published.ReleaseId && Data(result).State == SyncSourceState.Changes
+                && Stratagems(result).State == SyncSourceState.Changes, "The published files were not read: " + result.Message);
         });
 
         test("Offline sync uses the included copy and never claims to be up to date", () =>
@@ -412,6 +436,8 @@ internal static class LibrarySyncChecks
         public int Requests => requests;
         public Func<Uri, HttpResponseMessage> Points { get; init; } = _ => Ok(Package());
         public Func<string, HttpResponseMessage> Export { get; init; } = name => Ok(ExportFile(name));
+        /// <summary>A whole Stratagem file. Without it, the ZIP is made from Export.</summary>
+        public byte[]? Archive { get; init; }
         /// <summary>The official pages by name, with the names that were asked for.</summary>
         public Func<string, HttpResponseMessage> Pages { get; init; } = _ => new(HttpStatusCode.NotFound);
         public System.Collections.Concurrent.ConcurrentQueue<string> PagesRead { get; } = new();
@@ -423,12 +449,25 @@ internal static class LibrarySyncChecks
                 || request.Headers.Any(h => h.Key is not ("User-Agent" or "Cache-Control")) || request.Headers.UserAgent.ToString() is not ("" or "GrimList/1.0"))
                 throw new Exception("A request carries extra details.");
             var response = uri == DataPackageRelease.DownloadUri ? Points(uri)
-                : uri.AbsoluteUri.StartsWith("https://wahapedia.ru/wh40k11ed/", StringComparison.Ordinal) ? Export(uri.Segments[^1])
+                : uri == WahapediaStratagemExport.PublishedUri ? Archive != null ? Ok(Archive) : ExportZip()
                 : uri is { Host: "40k-rules.warhammer-community.com", Segments: ["/", "en/", _, "updates"] } ? Page(uri.Segments[2].TrimEnd('/'))
                 : throw new Exception("Unexpected address: " + uri);
             response.RequestMessage = request;
             return Task.FromResult(response);
             HttpResponseMessage Page(string name) { PagesRead.Enqueue(name); return Pages(name); }
+        }
+        private HttpResponseMessage ExportZip()
+        {
+            using var output = new MemoryStream();
+            using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+                foreach (var name in new[] { "Last_update.csv", "Factions.csv", "Stratagems.csv" })
+                {
+                    var file = Export(name);
+                    if (!file.IsSuccessStatusCode) return file;
+                    using var entry = zip.CreateEntry(name).Open();
+                    file.Content.CopyTo(entry, null, default);
+                }
+            return Ok(output.ToArray());
         }
     }
 

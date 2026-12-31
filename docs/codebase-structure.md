@@ -12,6 +12,7 @@ A map of the repository. For how the parts work together, see [architecture.md](
 | `scripts/` | PowerShell and Python scripts for publishing, verification and resource generation. |
 | `data/` | Versioned source data: mission decks, rules packs, catalogue corrections. |
 | `samples/` | Three historical Death Guard import files. Required by the full test suite; not current rules. |
+| `sync/` | The two files that **Sync data** downloads from the `main` branch on GitHub. A push to `main` publishes them. See [deployment.md](deployment.md#publish-data-for-sync-data). |
 | `docs/` | Documentation, release notes and dated evidence. |
 | `Icon/` | Application icon source artwork. |
 | `GrimList.slnx` | Desktop solution: Core, Application, Platform, Persistence, Platform.Windows, Desktop, Tests, `tools/GrimList.Data`. |
@@ -119,6 +120,7 @@ Use cases shared by both frontends.
 | --- | --- |
 | Test | `Test-Regression.ps1`, `Test-ReferenceFixtures.ps1`, `Test-BundledEnhancements.ps1`, `Test-BuildRetention.ps1` |
 | Publish | `Publish-StandaloneAndroid.ps1`, `Publish-StandaloneAndroidTest.ps1`, `Publish-StandaloneWindows.ps1`, `Build-WindowsInstaller.py`, `Complete-Build.ps1` |
+| Publish data | `update_sync_data.py` prepares the files in `sync/`; `test_update_sync_data.py` has its tests |
 | Verify a package | `Verify-AndroidRelease.py`, `check_android_startup.py`, `Test-StandaloneAndroid.py`, `Test-WindowsInstaller.py`, `Test-WindowsInstallerUi.ps1`, `Test-StandaloneWindows.ps1` |
 | Verify exports | `check_pdf_exports.py`, `check_yellowscribe_export.py` |
 | Generate resources | `Build-IncludedLibrary.py`, `Build-RecoveryIndex.py`, `Build-CustodesUpgrade.py`, `Build-DetachmentCatalogueRepair.py`, `Build-SpaceMarineArmyRule.py`, `Build-SpaceMarineStratagems.py`, `Build-AppIcons.ps1`, `build_core_stratagems.py`, `build_enhancement_recovery.py`, `Collect-PrimaryMissions.py`, `Collect-SecondaryMissions.py`, `Acquire-ReferenceSources.ps1` |

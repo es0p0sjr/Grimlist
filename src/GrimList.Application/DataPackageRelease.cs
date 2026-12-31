@@ -22,8 +22,10 @@ internal sealed record DataPackageRelease(string ReleaseId, string MfmVersion, s
 {
     internal const string RevisionPrefix = "grimlist-data-11e-";
     internal const int FormatVersion = 2;
+    /// <summary>The files that Sync data reads: the sync folder on the main branch of the public repository.</summary>
+    internal const string PublishedFolder = "https://raw.githubusercontent.com/es0p0sjr/Grimlist/main/sync/";
     private static readonly ReleasePackage Package = new(
-        new("https://github.com/es0p0sjr/GrimList/releases/download/data-points/grimlist-data-11e.json"), FormatVersion, 16 * 1024 * 1024, "data package", "data package");
+        new(PublishedFolder + "grimlist-data-11e.json"), FormatVersion, 16 * 1024 * 1024, "data package", "data package");
     internal static Uri DownloadUri => Package.DownloadUri;
     internal string ContentSha256 { get; init; } = "";
     /// <summary>The whole errata checklist, or null when the package has none. The installed one is then kept.</summary>

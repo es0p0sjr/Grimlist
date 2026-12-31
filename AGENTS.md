@@ -54,7 +54,7 @@ python -B -m unittest tools.reference_acquisition.test_acquisition
 
 ## 4. Architecture Summary
 
-Two thin frontends call one shared application layer, which owns the editing session and the import workflow. Core holds all game logic and has no UI or SQLite dependency. Persistence owns the schema behind an injected SQLite connection. Edits flow frontend → `ArmySession` → Core validation → `ArmyStore`; library updates flow source → parse → preview → apply in one transaction. **Sync data** is the main update path on both platforms: `LibrarySync` checks the GrimList data package and the Wahapedia Stratagem export, reads the official pages that approved errata still need, and returns at most one review.
+Two thin frontends call one shared application layer, which owns the editing session and the import workflow. Core holds all game logic and has no UI or SQLite dependency. Persistence owns the schema behind an injected SQLite connection. Edits flow frontend → `ArmySession` → Core validation → `ArmyStore`; library updates flow source → parse → preview → apply in one transaction. **Sync data** is the main update path on both platforms: `LibrarySync` downloads the GrimList data package and the Wahapedia Stratagem export from the `sync/` folder on `main` on GitHub, reads the official pages that approved errata still need, and returns at most one review.
 
 - `src/GrimList.Core`: models, pricing, rules, BSData/MFM parsing, export text. See [docs/architecture.md](docs/architecture.md).
 - `src/GrimList.Application`: `ArmySession`, `LibraryWorkflow`, `LibrarySync`, packaged catalogue, recovery, battle records and exchange. See [docs/architecture.md](docs/architecture.md).
@@ -108,6 +108,7 @@ Full version with reasons: [docs/conventions.md](docs/conventions.md).
 - Keep `com.grimlist.mobile`, its signing certificate and the MSI upgrade identity stable, or in-place updates break. Never distribute the `standalonetest` or `perftest` builds.
 - Run Release builds one at a time; they share intermediates. Build in this tree, without per-task source copies.
 - The publish scripts delete older versions of the same package type after verification. Failed builds must keep the previous package.
+- A push to `main` that changes `sync/` publishes that data to users. Change it only with `scripts/update_sync_data.py`, in its own commit, when the user asks. See [docs/deployment.md](docs/deployment.md#publish-data-for-sync-data).
 - Packaging is not permission to upload, publish or message testers.
 - Never package a user or developer database as the starting library.
 
