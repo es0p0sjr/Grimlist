@@ -82,8 +82,8 @@ public static class ReferenceCoverageAudit
             : cards.Count > 0 || declarations.Any(c => c.State == "Partial") ? "Partial" : "Unknown";
         return new(detachment, cards.Count, state, cards.Select(c => c.Source!).Distinct().ToList(),
             state is "Complete" or "VerifiedComplete" ? [] : declarations.Where(c => !string.IsNullOrWhiteSpace(c.ReviewReason))
-                .Select(c => c.ReviewReason!).Append(previous > 0 ? $"{previous} previous reference cards remain available for review; they are not verified current rules."
-                    : cards.Count == 0 ? "Current stratagem references are missing. Use Update data or import a verified reference pack."
+                .Select(c => c.ReviewReason == ReferenceCatalogueCompatibility.EarlierReviewReason ? ReferenceCatalogueCompatibility.ReviewReason : c.ReviewReason!).Append(previous > 0 ? $"{previous} previous reference cards remain available for review; they are not verified current rules."
+                    : cards.Count == 0 ? "Current stratagem references are missing. Use Sync data or import a verified reference pack."
                     : "No authoritative completeness declaration; missing card names/count unknown.").Distinct().ToList(), unresolved, previous);
     }
 }

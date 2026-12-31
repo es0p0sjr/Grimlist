@@ -29,6 +29,36 @@ Battlefield positioning is not inferred from the roster. Conditional values
 remain in shared provenance for diagnostics/exports and do not replace the
 always-active value shown on the datasheet.
 
+### Effects of a rule that an official erratum changes
+
+Effects that are read from rule text follow a new text by themselves. Stored
+modifiers do not, so `OfficialErrataEffects` works them out once, after all errata
+ran, from the original and the final text of each changed rule:
+
+- Stored modifiers whose `Source` is the changed rule (its old name, normalized)
+  are removed. A changed card loses its stored `Modifiers`. The parser then reads
+  the new text.
+- Copies of the rule in `Semantics.Abilities` and in the options of roster choices
+  get the new name and text, and no text modifiers. They go away with a removed
+  rule. The choices themselves and saved selections stay.
+- If the rule had an effect, stored or read from its text, and none is calculated
+  now, the unit gets this warning in `Profile.Warnings`: `<rule>: the official rule
+  changed on <date>. GrimList does not calculate its new effect.` A removed rule
+  gets no warning.
+- An unclear source is switched off with the warning, also when a new effect is
+  calculated: another ability, a weapon, a model or the unit has the same name. An
+  import can also label a modifier only with the unit's name. It is switched off if
+  the old rule text names its keyword, ability or characteristic. Otherwise it stays.
+- The same words with other capitals or punctuation keep every effect. A changed
+  number sign, such as +1 and -1, is a changed rule.
+- A card belongs to no unit. The layer keeps the lost effects of a card in
+  `SwitchedOff`, and the projection adds the warning to the bearer of the
+  enhancement, or to the units that the old army or detachment effect could change.
+
+This covers every applied change of a rule text: new wording, edits, new names, rule
+parts and removed abilities. An erratum that waits for its wording changes no effect.
+`OfficialErrata.Remove` takes all of this back exactly.
+
 ## Source import and existing libraries
 
 `BsDataEffectiveDatasheets` reads resolved source choice groups, category grants,
@@ -53,6 +83,16 @@ neither overwrites base values nor modifies saved armies.
 Unmatched/custom libraries need reimporting through the updated importer.
 Both platforms use the same Application resource; no runtime repository files
 are required.
+
+A units package replaces statlines and weapon profiles, so the fingerprints of
+the old values no longer match. `DataPackageUpdate` therefore applies this overlay,
+the weapon metadata and the equipment prices first, and stores them with each unit
+that it changes. `StatsSource` marks such a unit. Weapon metadata recovery skips it,
+the Custodes upgrade does not replace it, and no recovery restores its old values.
+The same evidence is stored with each unit and card that the official errata change, on
+every path that writes them. The overlay leaves such a unit or card alone, also when its statlines
+and weapons still match, because the evidence belongs to the original datasheet. Other
+units recover as before. The `effective-3` recovery contract covers this.
 
 Regenerate the metadata with the production importer (repeat for each archive;
 the command replaces only that archive's pack):

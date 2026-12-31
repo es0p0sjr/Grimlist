@@ -9,7 +9,7 @@ namespace GrimList.Application;
 // is fingerprinted automatically at build time; unrelated UI builds stay reusable.
 public static class LibraryRecoveryVersion
 {
-    public const string Normalization = "normalization-2";
+    public const string Normalization = "normalization-3";
     public const string Compilation = "rule-compilation-1";
     public const string Availability = "availability-2";
     public const string Evaluation = "army-evaluation-3";
@@ -28,7 +28,7 @@ public static class LibraryRecoveryVersion
     public static readonly string References = Stamp("references-1/" + Normalization,
         "references-11", "reference-baselines", "reference-identity-11", "army-rule-recovery", "GrimList.Core/");
     public static readonly string Enhancements = Stamp("enhancement-eligibility-1/" + Normalization, "enhancement-recovery", "GrimList.Core/");
-    public static readonly string Effective = Stamp("effective-1/" + Compilation, "effective-recovery/", "weapon-metadata");
+    public static readonly string Effective = Stamp("effective-3/" + Compilation, "effective-recovery/", "weapon-metadata");
     public static readonly string Catalogue = Stamp("catalogue-1/" + Normalization, "detachment-metadata", "equipment-prices", "GrimList.Core/");
     public static readonly string Current = string.Join("/", "recovery-2", References, Enhancements, Effective, Catalogue);
 }

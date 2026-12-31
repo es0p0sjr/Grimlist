@@ -31,8 +31,8 @@ public static class SpaceMarineArmyRule
         var cards = (data.ReferenceCards ?? []).Where(c => !(
             Marine(c.Faction) && OldBsData(c) && !Owned(c) && c.Details?.Status is not ("Removed" or "Obsolete")
             && (c.Details?.Detachments is not { Count: > 1 })
-            && ((ReferenceModel.Category(c.Section) == "Army Rules" && c.Detachment.Length == 0 && Key(c.Name) == "OATHOFMOMENT")
-                || (ReferenceModel.Category(c.Section) == "Detachments" && Key(c.Detachment) == "GLADIUSTASKFORCE" && Key(c.Name) == "COMBATDOCTRINES")))).ToList();
+            && ((ReferenceModel.Category(c.Section) == "Army Rules" && c.Detachment.Length == 0 && Key(c.StoredName) == "OATHOFMOMENT")
+                || (ReferenceModel.Category(c.Section) == "Detachments" && Key(c.Detachment) == "GLADIUSTASKFORCE" && Key(c.StoredName) == "COMBATDOCTRINES")))).ToList();
 
         foreach (var context in data.FactionContexts ?? [])
         {
@@ -50,7 +50,7 @@ public static class SpaceMarineArmyRule
                 .OrderByDescending(a => a.Source.Date, StringComparer.Ordinal).FirstOrDefault();
             if (ability.Ability != null) card = card with { Text = ability.Ability.Text, Source = ability.Source };
             var existing = cards.Where(c => c.Faction == context.Faction && ReferenceModel.Category(c.Section) == "Army Rules"
-                && c.Detachment.Length == 0 && c.Details?.Detachments is not { Count: > 0 } && Key(c.Name) == "COMBATDOCTRINES").ToList();
+                && c.Detachment.Length == 0 && c.Details?.Detachments is not { Count: > 0 } && Key(c.StoredName) == "COMBATDOCTRINES").ToList();
             // A supplied reference or tombstone wins at the same/newer date; manual
             // and rules-pack references always retain their explicit ownership.
             if (existing.Any(c => c.Details?.Status is "Removed" or "Obsolete"

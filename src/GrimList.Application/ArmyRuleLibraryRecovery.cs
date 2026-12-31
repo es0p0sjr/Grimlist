@@ -103,7 +103,7 @@ public static class ArmyRuleLibraryRecovery
                     || scope.Excluded.Contains(Identity(expected)) || Owned(data, expected)) continue;
                 var peers = cards.Where(c => c.Section == "Army Rules" && c.Faction == scope.Faction
                     && (Identity(c).Length > 0 && Identity(c) == Identity(expected)
-                        || ReferenceModel.Key(c.Name) == ReferenceModel.Key(expected.Name))).ToList();
+                        || ReferenceModel.Key(c.StoredName) == ReferenceModel.Key(expected.Name))).ToList();
                 // Manual cards, tombstones, different revisions and ambiguous identities win.
                 if (peers.Count > 1) { diagnostic?.Invoke($"Ambiguous army rule: {scope.Faction}/{expected.Name}"); continue; }
                 if (peers.SingleOrDefault() is { } existing)

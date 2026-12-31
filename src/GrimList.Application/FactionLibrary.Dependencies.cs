@@ -31,14 +31,22 @@ public sealed partial class FactionLibrary
     private static string Owner(string faction) => Key(faction) is "CORE" or "GLOBAL" ? "" : Key(faction);
     private static Dataset MetadataFor(Dataset data, string owner, bool semantic = true) => data with {
         Source = semantic ? SemanticSource(data.Source)! : data.Source, Units = [], ReferenceCards = [],
-        Detachments = data.Detachments?.Where(d => Owner(d.Faction) == owner).Select(d => semantic ? d with { Source = SemanticSource(d.Source) } : d).ToList(),
+        Detachments = data.Detachments?.Where(d => Owner(d.Faction) == owner).Select(d => semantic ? d with { Source = SemanticSource(d.Source), CostSource = SemanticSource(d.CostSource) } : d).ToList(),
         FactionContexts = data.FactionContexts?.Where(c => Owner(c.Faction) == owner).ToList(),
         DetachmentSources = data.DetachmentSources?.Where(s => Owner(s.Faction) == owner).Select(s => semantic ? s with {
             Source = SemanticSource(s.Source)!, Retired = s.Retired.Select(r => r with { RetiredBy = SemanticSource(r.RetiredBy)! }).ToList() } : s).ToList(),
         ReferenceCoverage = data.ReferenceCoverage?.Where(c => Owner(c.Faction) == owner).Select(c => semantic ? c with { Source = SemanticSource(c.Source) } : c).ToList(),
+        // Shown beside a rule, but never an input to pricing, eligibility or a roster result.
+        OfficialChanges = semantic ? null : data.OfficialChanges?.Where(c => Owner(c.Faction) == owner).ToList(),
+        // The corrected values are part of the units; only the notices come from the layer. Its revision alone changes nothing.
+        Errata = semantic || data.Errata == null ? null : ErrataFor(data.Errata, faction => faction == owner) with { Revision = "" },
         // Keep whole multi-faction packs: they explicitly declare shared ownership.
         RulesPacks = data.RulesPacks?.Where(p => p.Factions.Count == 0 ? owner == "" : p.Factions.Any(f => Owner(f) == owner)).ToList()
     };
+
+    // An editing view shows what was corrected but can never undo it, so it does not hold the originals.
+    private static ErrataLayer ErrataFor(ErrataLayer layer, Func<string, bool> includes) => layer with { Originals = [], Texts = [],
+        Errata = layer.Errata.Where(e => e.Erratum.Instructions.Any(i => includes(Owner(i.Faction)))).ToList() };
 
     private Dictionary<string, string[]> BuildDependencies(Dataset data, List<string> factions)
     {

@@ -1,5 +1,4 @@
 using System.IO;
-using System.Net.Http;
 using System.Security.Cryptography;
 using System.Windows;
 using GrimList.Core;
@@ -22,14 +21,14 @@ public partial class PricingRepairWindow : Window
         var data = store.LoadDataset(); rows = workflow.ScanPrices(); Results.ItemsSource = rows;
         Summary.Text = data == null ? "Import a unit library first." : $"{rows.Count} units have unavailable prices across the library.";
         CachedButton.IsEnabled = data != null && BsDataClient.CachedArchive(data, CacheRoot) != null;
-        OnlineButton.IsEnabled = LocalButton.IsEnabled = rows.Count > 0 && data?.Source.Edition is "10" or "11";
-        SourceText.Text = CachedButton.IsEnabled ? "A saved repository is available for an offline check." : "Older imports saved only the results. Download once or choose the original repository ZIP to retry them.";
+        LocalButton.IsEnabled = rows.Count > 0 && data?.Source.Edition is "10" or "11";
+        SourceText.Text = CachedButton.IsEnabled ? "A saved repository is available for an offline check." : "Older imports saved only the results. Choose the original repository ZIP to retry them.";
         Closed += (_, _) => { closed = true; cancellation?.Cancel(); };
     }
     private void Stop(object sender, RoutedEventArgs e) => cancellation?.Cancel();
     private void Busy(bool busy)
     {
-        OnlineButton.IsEnabled = LocalButton.IsEnabled = ReportButton.IsEnabled = !busy;
+        LocalButton.IsEnabled = ReportButton.IsEnabled = !busy;
         CachedButton.IsEnabled = !busy && store.LoadDataset() is { } data && BsDataClient.CachedArchive(data, CacheRoot) != null;
         StopButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         ApplyButton.IsEnabled = !busy && preview?.Recovered > 0;
@@ -64,10 +63,6 @@ public partial class PricingRepairWindow : Window
             .Select(a => $"{a.Name}: {a.Old.Total} → {a.Next.Total} pts{(a.Next.Complete ? "" : " + unknown")}"));
         ApplyButton.IsEnabled = candidate.Recovered > 0;
     }
-    private async void FindOnline(object sender, RoutedEventArgs e) => await Check(async (current, progress, token) =>
-    {
-        return (await workflow.DownloadAsync(true, current.Source.Edition, null, progress, token)).Dataset;
-    });
     private async void CheckCache(object sender, RoutedEventArgs e) => await Check(async (current, progress, token) =>
         (await BsDataClient.ReadCached(BsDataClient.CachedArchive(current, CacheRoot) ?? throw new InvalidDataException("No cached repository available."), progress, token)).Dataset);
     private async void ChooseSource(object sender, RoutedEventArgs e)

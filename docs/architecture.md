@@ -157,9 +157,11 @@ Play mode changes the layout and selected-equipment projection. It does not stor
 
 When a session loads a library, `ArmySession` applies a series of source-pinned repairs: references, enhancement eligibility, effective datasheets, detachment metadata and equipment prices. Each one acts only when edition, source hash and identity match the bundled evidence. Ambiguous matches stay unresolved.
 
+The two stored repairs, references and enhancement eligibility, run on the library without the [official errata](data-and-storage.md#official-errata), which are then written again. The effective-datasheet repair for display does not touch a unit that the errata changed; its evidence is stored with it.
+
 Derived data is cached under `derived-cache` in the data directory and can always be rebuilt:
 
-- `FactionLibrary` stores per-faction shards, so Android does not load the full library for each edit. It keeps recent manifests and any that a reader still holds.
+- `FactionLibrary` stores per-faction shards, so Android does not load the full library for each edit. An editing view has the errata that concern its factions, with their states but without originals, so it can show notices and can never undo them. A corrected unit refreshes its own shard; a new state alone recalculates no army. It keeps recent manifests and any that a reader still holds.
 - `ImportProjection` prepares those shards inside the import transaction. If preparation fails, the import rolls back.
 - Summary and recovery projections avoid repeating work on the home screen and at startup.
 
@@ -180,6 +182,20 @@ The static class `EffectiveDatasheets` in Core applies conditional rules to ever
 ## Import and export boundaries
 
 [`LibraryWorkflow`](../src/GrimList.Application/LibraryWorkflow.cs) orchestrates acquisition, parsing, merge preview and explicit application. [`ImportWindow`](../src/GrimList.Desktop/ImportWindow.xaml.cs) supplies Windows file dialogs and displays the shared results. Core handles source interpretation. Background import work uses cancellation tokens; frontend controls are updated through their UI context. A failed or cancelled acquisition does not apply a dataset. See the [import pipeline](data-and-storage.md#import-pipeline).
+
+Building a new library and reviewing it are separate stages:
+
+- **Compose.** A composition takes a dataset and returns a changed copy. It reads and writes no storage, so several sources can be applied one after another to the same working copy. [`PointsUpdate.Compose`](../src/GrimList.Application/PointsUpdate.cs) does this for published points, [`DataPackageUpdate.Compose`](../src/GrimList.Application/DataPackageUpdate.cs) for the GrimList data package, `DataPackageUpdate.ComposeErrata` for the official errata, and `DatasetMerge.Prepare` for ordinary imports.
+- **Review.** [`LibraryReview.Create`](../src/GrimList.Application/LibraryReview.cs) compares the finished copy with the library that was loaded first and builds the one `LibraryPreview`: price and change text, saved-army impact, and `Summary` with counts by kind, the change lines behind them and items to check. Both review screens show it through `ReviewGroups`: counts first, and lines when a group is opened. `ArmyImpact.Causes` names the units, enhancements and detachments whose cost changed; `ArmyCostCauses` compares the priced entries, so a changed total always has a cause. `ErrataReview` writes the lines of the official errata; datasheets and reference cards are compared without them. `NeedsDatasheetCredit` tells the screens to show the 40kdc-data credit. The preview carries the first library's revision, so `Apply` refuses it if the library changed in the meantime.
+
+Every `LibraryWorkflow` preview is built by this review stage. `Summary.Counts` lists all kinds in a fixed order, including zeros, and counts an object once for each kind in which it changed. A rules pack is not counted itself; its contents are.
+
+[`LibrarySync`](../src/GrimList.Application/LibrarySync.cs) is the one service behind Sync data on both platforms. On Windows, [`SyncWindow`](../src/GrimList.Desktop/SyncWindow.xaml.cs) shows its result, applies the review and restores earlier versions; `ImportWindow` is its **Advanced** window. On Android, [`MainPage.Sync.cs`](../src/GrimList.Mobile/MainPage.Sync.cs) does the same. `CheckAsync` loads the library once, downloads the GrimList data package and the Wahapedia Stratagem export at the same time, takes the installed official errata out of one working copy, composes datasheets, then costs, then Stratagems on it, reads the official pages whose [wording](data-and-storage.md#official-wording) is still missing, writes the [official errata](data-and-storage.md#official-errata) again, then compares the errata checklist, and returns at most one review. It never writes the library: `LibraryWorkflow.ApplyAsync` installs the whole review in one transaction.
+
+- A source that fails is reported and does not stop the other. If the data package cannot be reached, the copy included in the app is compared instead, unless the installed data is as new; a corrupt package is a failure.
+- Stratagems that conflict with installed rules, including a faction owned by another rules pack, are left out and listed. The rest stays applicable.
+- Without an installed library, or with one that is not 11th edition, nothing is checked online and the message points to Advanced.
+- Each finished online check saves its time and source statuses, which `LastCheck` returns. A cancelled check saves nothing.
 
 [`RosterExport`](../src/GrimList.Core/RosterExport.cs) produces text; [`YellowscribeExport`](../src/GrimList.Core/YellowscribeExport.cs) serializes compatible XML and contains its upload client. [`RosterPdf`](../src/GrimList.Desktop/RosterPdf.cs) is in Desktop because it uses Windows text/layout facilities. [`ExportWindow`](../src/GrimList.Desktop/ExportWindow.xaml.cs) handles file dialogs, clipboard copying and explicit upload.
 

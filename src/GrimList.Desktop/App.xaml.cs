@@ -52,6 +52,7 @@ public partial class App : System.Windows.Application
                         else if (e.Args.Contains("--battle-tracker-only")) SmokeChecks.CheckBattleTracker(window, directory, imagePath);
                         else if (e.Args.Contains("--primary-missions-only")) SmokeChecks.CheckPrimaryMissions(window, directory, imagePath);
                         else if (e.Args.Contains("--async-import-only")) SmokeChecks.CheckImportResponsiveness(window, directory, imagePath);
+                        else if (e.Args.Contains("--library-sync-only")) SmokeChecks.CheckLibrarySync(window, directory, imagePath);
                         else if (e.Args.Contains("--reference-recovery-only")) SmokeChecks.CheckReferenceRecovery(window, directory, imagePath);
                         else if (e.Args.Contains("--full-import-only")) SmokeChecks.CheckFullLibraryImport(window, directory, imagePath);
                         else if (e.Args.Contains("--marine-stratagems-only")) SmokeChecks.CheckSpaceMarineStratagems(window, directory, imagePath);

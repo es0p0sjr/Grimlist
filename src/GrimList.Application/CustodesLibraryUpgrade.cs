@@ -38,9 +38,9 @@ public static class CustodesLibraryUpgrade
     {
         if (current == null || current.Game != "Warhammer 40,000" || current.Source.Edition != "11") return false;
         var units = current.Units.Where(u => Owns(u.Faction)).ToList();
-        // Only migrate the known shipped catalogue. Custom libraries, newer sources
-        // and installed closed scopes retain their own authority.
-        return units.Count > 0 && units.All(u => LegacySource(u.ProfileSource ?? current.Source))
+        // Only migrate the known shipped catalogue. Custom libraries, newer sources,
+        // datasheets from a data package and installed closed scopes retain their own authority.
+        return units.Count > 0 && units.All(u => u.StatsSource == null && LegacySource(u.ProfileSource ?? current.Source))
             && !(current.DetachmentSources ?? []).Any(s => Owns(s.Faction))
             && !(current.FactionContexts ?? []).Any(c => Owns(c.Faction) && c.CatalogueId != CatalogueId)
             && !(current.Detachments ?? []).Any(d => Owns(d.Faction) && !DetachmentLifecycle.BsData(d.Source ?? current.Source))
@@ -51,7 +51,8 @@ public static class CustodesLibraryUpgrade
     {
         var loaded = repository.LoadLibrary();
         if (!Eligible(loaded.Dataset)) return null;
-        var current = loaded.Dataset!;
+        var installed = loaded.Dataset!;
+        var current = OfficialErrata.Remove(installed);
         var accepted = ReadAccepted();
         List<T> Replace<T>(IEnumerable<T>? old, IEnumerable<T>? next, Func<T, string> faction) =>
             (old ?? []).Where(row => !Owns(faction(row))).Concat(next ?? []).ToList();
@@ -68,13 +69,15 @@ public static class CustodesLibraryUpgrade
             DetachmentSources = Replace(current.DetachmentSources, accepted.DetachmentSources, s => s.Faction),
             IsBsDataDownload = false
         };
+        result = OfficialErrata.Reapply(OfficialCosts.Preserve(current, result), installed.Errata, DataPackageUpdate.WithEvidence);
         result.Validate();
         var impacts = repository.LoadArmies().Select(a => new ArmyImpact(a.Name,
-            ArmyCalculator.Calculate(a, current), ArmyCalculator.Calculate(a, result), a.Limit)).ToList();
-        return new(result, loaded.Revision == null ? DataJson.Write(current) : "", DatasetChanges.Compare(current, result),
+            ArmyCalculator.Calculate(a, installed), ArmyCalculator.Calculate(a, result), a.Limit)).ToList();
+        return new(result, loaded.Revision == null ? DataJson.Write(installed) : "", DatasetChanges.Compare(installed, result),
             ["Replaced the old Custodes catalogue with the accepted Data Library preview: 39 units, 13 detachments and 120 reference records."],
             ["Saved selections for retired detachments remain in armies and require review. Original source dates and unknowns are retained."], impacts)
-        { BaseRevision = loaded.Revision, IncomingSource = accepted.Source };
+        { BaseRevision = loaded.Revision, IncomingSource = accepted.Source,
+            Summary = new(LibraryReview.Compare(installed, result, default).Counts, []) };
     }
 
     public static bool Restore(IArmyRepository repository, Action<string>? progress = null)

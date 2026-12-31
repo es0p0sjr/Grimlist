@@ -54,6 +54,8 @@ public static class WeaponMetadataRecovery
         var changed = false;
         var units = data.Units.Select(unit =>
         {
+            // A data package supplied these weapons. Their evidence was used before they were replaced.
+            if (unit.StatsSource != null) return unit;
             if (unit.Profile?.Weapons is not { Count: > 0 } weapons || unit.ProfileSource is not { ContentHash.Length: > 0 } source
                 || weapons.All(w => !string.IsNullOrEmpty(w.SourceId) && w.SourceCategories != null)) return unit;
             var candidates = (unit.Aliases ?? []).SelectMany(a => find(Entry(source.ContentHash, source.Edition, unit.Faction, a)))

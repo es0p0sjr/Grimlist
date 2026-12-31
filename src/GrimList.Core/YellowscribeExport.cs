@@ -35,7 +35,7 @@ public static class YellowscribeExport
             var unitWeapons = Loadouts.Weapons(unit, new([], loadout.Equipment, loadout.Manual));
             if (entry.Models > 1 && unitWeapons.Count > 0)
                 throw new InvalidDataException(entry.Name + ": some weapons are only assigned to the unit. Import/configure per-model equipment before exporting to Yellowscribe.");
-            var profiles = Node("profiles", Loadouts.Abilities(unit, loadout).Select(a => Ability(a.Name, a.Text)));
+            var profiles = Node("profiles", Loadouts.Abilities(unit, loadout).Select(a => Ability(a.Name, a.DisplayText)));
             if (EffectiveDatasheets.Project(army, entry, data) is { AppliedModifierSources.Count: > 0 } effective)
                 profiles.Add(Ability("Effective datasheet changes", effective.Summary));
             var attachmentNotes = RosterExport.AttachmentNotes(army, data, entry);
@@ -44,7 +44,7 @@ public static class YellowscribeExport
             if (entry.Enhancement is { } enhancement)
             {
                 var card = Enhancements.Find(army, data, enhancement);
-                profiles.Add(Ability(enhancement.Name, card?.DisplayText ?? "Rule text unavailable."));
+                profiles.Add(Ability(Enhancements.ShownName(army, data, enhancement), card?.DisplayText ?? "Rule text unavailable."));
             }
             var models = Node("selections");
             for (var i = 0; i < slots.Count; i++)

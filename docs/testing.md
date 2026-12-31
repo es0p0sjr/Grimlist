@@ -2,7 +2,7 @@
 
 How GrimList is tested, how to run part of it, and how to add a check. For machine setup, see [development.md](development.md). For package checks, see [deployment.md](deployment.md#verify).
 
-TODO: confirm by running. The commands below were checked against scripts and source, not executed, when this page was written.
+On 2026-12-29 these ran: the harness with `--lf-json` in focused runs and, split into parallel parts, over all its checks; and the desktop smoke checks, full and with `--library-sync-only`. TODO: confirm the other commands; they were only checked against scripts and source.
 
 ## Overview
 
@@ -33,6 +33,10 @@ dotnet run --project tests/GrimList.Tests/GrimList.Tests.csproj -- --lf-json
 - `Test-Regression.ps1` keeps a log at `artifacts/distribution-evidence/regression.log` and deletes only its own successful run's directory. Failed runs keep their data. Options: `-LogPath`, `-TestArguments`, `-SkipBuild`.
 - `--lf-json` uses Android's newline convention.
 - The full run needs `pdftotext` and the files in `samples/`.
+- One full run in a single process takes more than 10 minutes (2026-12-29). Allow for that in any time limit.
+- The checks of the six reviewed errata examples read the archived official pages in `GrimList.DataLibrary/evidence/official-40k-poll`, which are not in Git. Without them they print `NOT RUN`. With them, all 651 approved errata of package `2026.12.31.5` fit the packaged library (2026-12-31): 236 applied and 415 already correct. Without wording, 265 of them wait.
+- `--official-errata-only` also runs `ErrataOperationsChecks`: the CP cost of a Stratagem, a replaced enhancement, keywords of one model and detachment-only abilities.
+- `--data-package-only` also runs `BundledEntriesChecks`: entries that the app adds, and old enhancements that nobody can choose.
 
 Some checks run only with extra fixture arguments. A clean default run does not mean those ran.
 
@@ -46,7 +50,7 @@ Most flags are **early exits**: checks registered earlier in [`Program.cs`](../t
 
 | Area | Flags |
 | --- | --- |
-| Bundled data | `--packaged-library-only`, `--included-library-only`, `--published-points-only`, `--custodes-upgrade-only`, `--bootstrap-only` |
+| Bundled data | `--packaged-library-only`, `--included-library-only`, `--published-points-only`, `--library-sync-only`, `--data-package-only`, `--datasheet-package-only`, `--official-errata-only`, `--custodes-upgrade-only`, `--bootstrap-only` |
 | Imports and sources | `--library-source-links-only`, `--bsdata-network-only`, `--stratagem-refresh-only`, `--mfm-only`, `--rules-packs-only`, `--import-storage-only` |
 | Storage and startup | `--catalogue-import-regression-only`, `--catalogue-optimization-only`, `--startup-only`, `--startup-revisions-only`, `--factions-only` |
 | References | `--reference-conflicts-only`, `--reference-identity-only`, `--reference-integration-only`, `--reference-recovery-only`, `--android-references-only`, `--disposable-reference-only` |
@@ -102,7 +106,7 @@ They need a Debug build, or Release with `-p:IncludeSmokeChecks=true`. They crea
 
 Focus flags, passed with `--smoke-test`:
 
-`--pantheon-only`, `--enhancement-weapons-only`, `--army-rule-coverage-only`, `--enhancement-evidence-only`, `--battle-tracker-only`, `--primary-missions-only`, `--async-import-only`, `--reference-recovery-only`, `--full-import-only`, `--marine-stratagems-only`, `--army-rules-only`, `--stats-retirement-only`, `--detachment-budget-only`, `--detachments-only`, `--faction-loading-only`, `--windows-performance-only`, `--rules-packs-only`, `--mfm-only`, `--decimus-only`, `--attachment-statlines-only`, `--recipients-only`, `--weapon-rules-only`.
+`--pantheon-only`, `--enhancement-weapons-only`, `--army-rule-coverage-only`, `--enhancement-evidence-only`, `--battle-tracker-only`, `--primary-missions-only`, `--async-import-only`, `--library-sync-only`, `--reference-recovery-only`, `--full-import-only`, `--marine-stratagems-only`, `--army-rules-only`, `--stats-retirement-only`, `--detachment-budget-only`, `--detachments-only`, `--faction-loading-only`, `--windows-performance-only`, `--rules-packs-only`, `--mfm-only`, `--decimus-only`, `--attachment-statlines-only`, `--recipients-only`, `--weapon-rules-only`.
 
 ## Python tests
 
@@ -118,6 +122,16 @@ python -B -m unittest discover -s tools/reference_audit -p "test_*.py" -v
 | --- | --- |
 | `scripts/check_pdf_exports.py` | PDF text and pagination from smoke output. Needs `pdftotext`. |
 | `scripts/check_yellowscribe_export.py` | A `.ros` file through the upstream parser. Needs Node; fixtures are in `tests/fixtures/upstream/yellowscribe`. It uploads nothing. |
+
+## Known failures
+
+These failures were there before the Sync data work. Compare a new failure with this list first, and remove a row when its check passes again.
+
+| Run | Failure |
+| --- | --- |
+| Harness, full, `--rules-packs-only`, `--startup-revisions-only`, `--reference-recovery-only` and `--effective-only` | `New source archives bypass an existing enhancement recovery marker` |
+| Desktop smoke, full | `Roster menu retained duplicate actions or lost a unique action`. It stops the run, so later checks do not run. |
+| Desktop smoke, hidden behind that one | `Name screen missing.` and `A points-only unit needs an explicit missing datasheet message.` |
 
 ## Limits to report honestly
 

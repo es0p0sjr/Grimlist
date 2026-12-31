@@ -1,0 +1,261 @@
+{
+  "FormatVersion": 1,
+  "Vectors": [
+    {
+      "Name": "plain words",
+      "Mode": "Words",
+      "Input": "The brave red fox jumps over nine lazy dogs.",
+      "Normalized": "THE BRAVE RED FOX JUMPS OVER NINE LAZY DOGS",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 9,
+        "Sha256": "9698b06fb6a6cf91003e63c049cfac57d238cc870011efbd021c7c2ba2bd75b1"
+      }
+    },
+    {
+      "Name": "composed accents",
+      "Mode": "Words",
+      "Input": "K\u00e2hl \u00dbthar caf\u00e9 na\u00efve fa\u00e7ade r\u00f4le \u00e9lan se\u00f1or",
+      "Normalized": "KAHL UTHAR CAFE NAIVE FACADE ROLE ELAN SENOR",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 8,
+        "Sha256": "66e967c344b3a6c9f3cb4ac0b3a0b9f62ea020797a7814b7328beec717170256"
+      }
+    },
+    {
+      "Name": "separate combining accents",
+      "Mode": "Words",
+      "Input": "Ka\u0302hl U\u0302thar cafe\u0301 nai\u0308ve fac\u0327ade ro\u0302le e\u0301lan sen\u0303or",
+      "Normalized": "KAHL UTHAR CAFE NAIVE FACADE ROLE ELAN SENOR",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 8,
+        "Sha256": "66e967c344b3a6c9f3cb4ac0b3a0b9f62ea020797a7814b7328beec717170256"
+      }
+    },
+    {
+      "Name": "curly apostrophes",
+      "Mode": "Words",
+      "Input": "The scout\u2019s lamp isn\u2019t near \u2018the old\u2019 mill",
+      "Normalized": "THE SCOUT S LAMP ISN T NEAR THE OLD MILL",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 10,
+        "Sha256": "9878267d0ce8b7a0ca1c1cfaf1f9eaabb97e5ed76e7643b54f4f4903b35d9c1c"
+      }
+    },
+    {
+      "Name": "straight apostrophes",
+      "Mode": "Words",
+      "Input": "The scout's lamp isn't near 'the old' mill",
+      "Normalized": "THE SCOUT S LAMP ISN T NEAR THE OLD MILL",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 10,
+        "Sha256": "9878267d0ce8b7a0ca1c1cfaf1f9eaabb97e5ed76e7643b54f4f4903b35d9c1c"
+      }
+    },
+    {
+      "Name": "ligatures and wide letters",
+      "Mode": "Words",
+      "Input": "Five \ufb01elds o\ufb00er \ufb02owers near \uff37\uff29\uff24\uff25 stone walls today",
+      "Normalized": "FIVE FIELDS OFFER FLOWERS NEAR WIDE STONE WALLS TODAY",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 9,
+        "Sha256": "3830d491d80353e4ce02d038a75d749549ac6811221a41ce7fc88eca1a17348e"
+      }
+    },
+    {
+      "Name": "digits, dice and signs",
+      "Mode": "Words",
+      "Input": "Move 12\" then add +1, roll 2D6 and keep 3+ or \u22122.",
+      "Normalized": "MOVE 12 THEN ADD 1 ROLL 2D6 AND KEEP 3 OR 2",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 12,
+        "Sha256": "7d7293d881008584d64a3329d518b616fe82b6419e8a1e20b1ef379a1c983ab7"
+      }
+    },
+    {
+      "Name": "superscript and fraction",
+      "Mode": "Words",
+      "Input": "Paint 5\u00b2 tiles and \u00bd of the \u2163 long walls",
+      "Normalized": "PAINT 52 TILES AND 1 2 OF THE IV LONG WALLS",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 11,
+        "Sha256": "0b78182d16a1ee732bd6881b52879babd457d149139f19357a7b7b7cb59d33d5"
+      }
+    },
+    {
+      "Name": "bullets and line breaks",
+      "Mode": "Words",
+      "Input": "\u25a0 Paint the fence.\r\n\u2022 Water the garden.\n\n\u25aa Feed the small cat.",
+      "Normalized": "PAINT THE FENCE WATER THE GARDEN FEED THE SMALL CAT",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 10,
+        "Sha256": "28603d3ca052425a39427ad13341c520eab9f2162f216d3ff238953dc99adff2"
+      }
+    },
+    {
+      "Name": "special spaces and hyphens",
+      "Mode": "Words",
+      "Input": "One\u00a0quiet\u2011river town\u2009sleeps under\ttwo pale\u2013blue moons",
+      "Normalized": "ONE QUIET RIVER TOWN SLEEPS UNDER TWO PALE BLUE MOONS",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 10,
+        "Sha256": "bddac6dbd4efd1d3cc0d064f513c104a0c1956e232b5f55412cc3c690a053634"
+      }
+    },
+    {
+      "Name": "Greek keeps its case",
+      "Mode": "Words",
+      "Input": "\u03b7 \u03ba\u03b1\u03bb\u03ae \u03b3\u03ac\u03c4\u03b1 \u03ba\u03bf\u03b9\u03bc\u03ac\u03c4\u03b1\u03b9 \u03c3\u03c4\u03bf small \u03c3\u03c0\u03af\u03c4\u03b9 now",
+      "Normalized": "\u03b7 \u03ba\u03b1\u03bb\u03b7 \u03b3\u03b1\u03c4\u03b1 \u03ba\u03bf\u03b9\u03bc\u03b1\u03c4\u03b1\u03b9 \u03c3\u03c4\u03bf SMALL \u03c3\u03c0\u03b9\u03c4\u03b9 NOW",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 8,
+        "Sha256": "c57c01f58f748e651e67d5c001d151fdab3983a3d3b018ec1d5ea60522b88693"
+      }
+    },
+    {
+      "Name": "Cyrillic and Kana marks",
+      "Mode": "Words",
+      "Input": "\u043c\u043e\u0439 \u0434\u043e\u043c \u0441\u0442\u043e\u0438\u0442 \u0443 \u0440\u0435\u043a\u0438 \u304c\u304d with green doors",
+      "Normalized": "\u043c\u043e\u0438 \u0434\u043e\u043c \u0441\u0442\u043e\u0438\u0442 \u0443 \u0440\u0435\u043a\u0438 \u304b\u304d WITH GREEN DOORS",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 9,
+        "Sha256": "a891f9c1f4ab296e3901128189fe5d66898e991b273a0fe2dc48bb716cd25a3e"
+      }
+    },
+    {
+      "Name": "letters that are not ASCII keep their case",
+      "Mode": "Words",
+      "Input": "The stra\u00dfe near \u00e6on \u00c6on has \u00f8re and \u0131ce",
+      "Normalized": "THE STRA\u00dfE NEAR \u00e6ON \u00c6ON HAS \u00f8RE AND \u0131CE",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 9,
+        "Sha256": "c3bd78bb66988d79a5b0cab4bafdd9eb23540c3474b61639f3ef91b454930c77"
+      }
+    },
+    {
+      "Name": "letters outside the basic plane",
+      "Mode": "Words",
+      "Input": "The sign \ud800\udf30\ud800\udf31 marks one old \ud835\udc0a\ud835\udc22\ud835\udc27\ud835\udc20 stone \ud83d\ude00 here",
+      "Normalized": "THE SIGN \ud800\udf30\ud800\udf31 MARKS ONE OLD KING STONE HERE",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 9,
+        "Sha256": "60453179e4b9b312058b19ccf3320edeb8b870e402429bcb8a42e1489967c073"
+      }
+    },
+    {
+      "Name": "exactly eight words",
+      "Mode": "Words",
+      "Input": "one two three four five six seven eight",
+      "Normalized": "ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT",
+      "Fingerprint": {
+        "Mode": "Words",
+        "Words": 8,
+        "Sha256": "f88151ccefdf772a74fbbe6afd9d3c7b7bd23ea752ee54008363d321564469ab"
+      }
+    },
+    {
+      "Name": "seven words are too few",
+      "Mode": "Words",
+      "Input": "one two three four five six seven",
+      "Normalized": null,
+      "Fingerprint": null
+    },
+    {
+      "Name": "only signs",
+      "Mode": "Words",
+      "Input": "\u25a0 \u2013 !",
+      "Normalized": null,
+      "Fingerprint": null
+    },
+    {
+      "Name": "cost",
+      "Mode": "Exact",
+      "Input": "  2\u00a0cp\n",
+      "Normalized": "2 CP",
+      "Fingerprint": {
+        "Mode": "Exact",
+        "Words": 2,
+        "Sha256": "eb2a64c39ac79834e1fecc1882a72d8c55ba7ffc4acd8f639a05c586a5322966"
+      }
+    },
+    {
+      "Name": "dice value",
+      "Mode": "Exact",
+      "Input": "d6+1",
+      "Normalized": "D6+1",
+      "Fingerprint": {
+        "Mode": "Exact",
+        "Words": 2,
+        "Sha256": "04d111715b06ce2f594bd0647f33bb4d539a3650b28ebe67975cacb2ef486163"
+      }
+    },
+    {
+      "Name": "inches",
+      "Mode": "Exact",
+      "Input": "9\"",
+      "Normalized": "9\"",
+      "Fingerprint": {
+        "Mode": "Exact",
+        "Words": 1,
+        "Sha256": "58329b4c5d8f61234c451284c936af2a9a642b793c0ddf34cd6d1419de4e7f18"
+      }
+    },
+    {
+      "Name": "negative value",
+      "Mode": "Exact",
+      "Input": "-1",
+      "Normalized": "-1",
+      "Fingerprint": {
+        "Mode": "Exact",
+        "Words": 1,
+        "Sha256": "1bad6b8cf97131fceab8543e81f7757195fbb1d36b376ee994ad1cf17699c464"
+      }
+    },
+    {
+      "Name": "keyword with spaces",
+      "Mode": "Exact",
+      "Input": "Infantry\r\n  Grenades",
+      "Normalized": "INFANTRY GRENADES",
+      "Fingerprint": {
+        "Mode": "Exact",
+        "Words": 2,
+        "Sha256": "996ec453d7eeae12aa10faa69f22691bb8fe2d30c19ee6e3f7aeaf58d2a160a2"
+      }
+    },
+    {
+      "Name": "accents stay in exact mode",
+      "Mode": "Exact",
+      "Input": "K\u00e2hl",
+      "Normalized": "K\u00e2HL",
+      "Fingerprint": {
+        "Mode": "Exact",
+        "Words": 1,
+        "Sha256": "1a0a410269ffaec3960092f98de6e01d590e6bbeace5334c90e6cfe5a3c5509f"
+      }
+    },
+    {
+      "Name": "ligature in exact mode",
+      "Mode": "Exact",
+      "Input": "\ufb01re",
+      "Normalized": "FIRE",
+      "Fingerprint": {
+        "Mode": "Exact",
+        "Words": 1,
+        "Sha256": "f27f17e3f0632792bbe214cd86906910e331cfe9fd9d8349d4130431d92ba1aa"
+      }
+    }
+  ]
+}

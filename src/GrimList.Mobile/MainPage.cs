@@ -10,7 +10,9 @@ namespace GrimList.Mobile;
 /// <summary>Android presentation over the same persisted workspace and commands used by WPF.</summary>
 public sealed partial class MainPage : ContentPage
 {
-    private enum Screen { Home, Factions, Setup, Editor, Unit, Rules, Library, Export, ImportReview }
+    private enum Screen { Home, Factions, Setup, Editor, Unit, Rules, Library, Export, ImportReview, Advanced, SyncReview, Versions }
+    private static bool IsUtility(Screen value) => value is Screen.Library or Screen.Export or Screen.ImportReview
+        or Screen.Advanced or Screen.SyncReview or Screen.Versions;
     private readonly MobileWorkspace owner;
     private readonly IFilePicker files;
     private readonly IClipboardService clipboard;
@@ -23,7 +25,7 @@ public sealed partial class MainPage : ContentPage
     private readonly Grid root = new(), page = new();
     private readonly Label activityText = Ui.Text("Opening your library…", 14);
     private readonly ActivityIndicator spinner = new() { Color = Colors.White, IsRunning = true };
-    private readonly Button cancelImport;
+    private readonly Button cancelImport, stopSync;
     private readonly Border activity;
     private View? menu;
     private bool busy, subscribed, initialized, rendering;
@@ -52,8 +54,9 @@ public sealed partial class MainPage : ContentPage
         NavigationPage.SetHasNavigationBar(this, false);
         cancelImport = Ui.Button("Cancel", () => importCancellation?.Cancel(), "cancel-import", Ui.Surface);
         cancelImport.IsVisible = false;
+        stopSync = Ui.Button("Stop", StopSync, "sync-stop", Ui.Surface); stopSync.IsVisible = false;
         var progress = new Grid { ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 12 };
-        progress.Add(spinner); progress.Add(activityText, 1); progress.Add(cancelImport, 2);
+        progress.Add(spinner); progress.Add(activityText, 1); progress.Add(cancelImport, 2); progress.Add(stopSync, 2);
         activity = Ui.Card(progress, Ui.Accent, 12);
         activity.VerticalOptions = LayoutOptions.End; activity.Margin = 12;
         root.Add(page); root.Add(activity); Content = root;
@@ -101,7 +104,7 @@ public sealed partial class MainPage : ContentPage
     }
     private Button Action(string text, Func<Task> action, string id = "", Color? colour = null, bool compact = false)
         => Ui.Button(text, async () => await Execute(action), id, colour ?? Accent, compact);
-    private Color Accent => MobilePalette.ForFaction(screen is Screen.Factions or Screen.Home or Screen.Library ? "" :
+    private Color Accent => MobilePalette.ForFaction(screen is Screen.Factions or Screen.Home or Screen.Library or Screen.Advanced or Screen.SyncReview or Screen.Versions ? "" :
         screen == Screen.Setup ? selectedFaction : Session.Army.Faction);
     private async Task Execute(Func<Task> action, string message = "Updating…")
     {
@@ -127,8 +130,9 @@ public sealed partial class MainPage : ContentPage
     private async Task Go(Screen next)
     {
         if (screen == Screen.ImportReview && next != Screen.ImportReview) pendingImport = null;
+        pendingSync = null; syncSources = null; ShowSyncMessage("");
         screen = next;
-        if (Session.IsOpen && next is not (Screen.Library or Screen.Export or Screen.ImportReview)) await Session.RunAsync(s => s.Navigate(next switch
+        if (Session.IsOpen && !IsUtility(next)) await Session.RunAsync(s => s.Navigate(next switch
         { Screen.Unit when previewKey.Length == 0 => playMode ? "play-unit" : "unit", Screen.Rules => playMode ? "play-rules" : "rules",
             Screen.Editor or Screen.Unit => playMode ? "play" : "roster", _ => "home" }));
     }
@@ -141,14 +145,15 @@ public sealed partial class MainPage : ContentPage
             _ = input.HideSoftInputAsync(CancellationToken.None);
             input.Unfocus(); return true;
         }
-        if (busy) { importCancellation?.Cancel(); return true; }
+        if (busy) { if (stopSync.IsVisible) StopSync(); else importCancellation?.Cancel(); return true; }
         if (screen == Screen.Home) return base.OnBackButtonPressed();
         _ = Execute(Back); return true;
     }
     private Task Back()
     {
         if (screen == Screen.ImportReview) { pendingImport = null; return Go(reviewReturnScreen); }
-        return Go(screen switch { Screen.Library or Screen.Export => utilityReturnScreen, Screen.Setup => Screen.Factions,
+        if (screen == Screen.SyncReview) return LeaveSyncReview();
+        return Go(screen switch { Screen.Advanced or Screen.Versions => Screen.Library, Screen.Library or Screen.Export => utilityReturnScreen, Screen.Setup => Screen.Factions,
             Screen.Unit or Screen.Rules => Screen.Editor, _ => Screen.Home });
     }
     private async Task PrepareAsync()
@@ -178,6 +183,11 @@ public sealed partial class MainPage : ContentPage
             }
             if (screen == Screen.Unit) unitView = PrepareUnit(s);
             if (screen == Screen.Export) PrepareExport(s);
+            if (screen == Screen.Library)
+            {
+                lastCheck = new LibrarySync(workspace!.Repository).LastCheck();
+                installedCredit = DatasheetCredit.Installed(workspace.Repository);
+            }
             if (screen == Screen.Rules) references = ArmyReferences.ForArmy(s.Army, s.Dataset);
         });
     }
@@ -200,18 +210,22 @@ public sealed partial class MainPage : ContentPage
                 case Screen.Editor: RenderEditor(); break;
                 case Screen.Unit: RenderUnit(); break;
                 case Screen.Rules: RenderRules(); break;
-                case Screen.Library: RenderLibrarySettings(); break;
+                case Screen.Library: RenderManageData(); break;
+                case Screen.Advanced: RenderAdvanced(); break;
+                case Screen.SyncReview: RenderSyncReview(); break;
+                case Screen.Versions: RenderVersions(); break;
                 case Screen.Export: RenderExport(); break;
                 case Screen.ImportReview: RenderImportReview(); break;
             }
         }
         finally { rendering = false; }
     }
-    private void SetPage(View header, View content)
+    private void SetPage(View header, View content, View? footer = null)
     {
         if (content is ScrollView) RetainScroll(content, "page");
         page.RowDefinitions.Add(new(GridLength.Auto)); page.RowDefinitions.Add(new(GridLength.Star));
         page.Add(header, 0, 0); page.Add(content, 0, 1);
+        if (footer != null) { page.RowDefinitions.Add(new(GridLength.Auto)); page.Add(footer, 0, 2); }
     }
     private View Heading(string title, bool back = true)
     {

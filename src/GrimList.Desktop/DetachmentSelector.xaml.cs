@@ -75,6 +75,8 @@ public partial class DetachmentSelector : UserControl
         if (!selected && DetachmentRules.CombinationIssues(DetachmentRules.WithSelection(Draft, [.. DetachmentRules.Selected(Draft), name]), data) is { Count: > 0 } conflicts)
             SelectionHint.Text = string.Join("\n", conflicts);
         var cards = (data?.ReferenceCards ?? []).Where(c => c.Faction == Draft.Faction && UnitIdentity.Normalize(c.Detachment) == UnitIdentity.Normalize(name)).ToList();
+        OfficialNotice.SetLibrary(this, data);
+        OfficialNotice.Show(DetachmentNotice, OfficialNotices.DetachmentLines(data, definition));
         RuleCards.ItemsSource = cards.Where(c => c.Section == "Detachments").ToList();
         var stratagems = ArmyReferences.ForArmy(DetachmentRules.WithSelection(Draft, [name]), data)
             .Where(c => c.Section == "Stratagems" && !ArmyReferences.IsCore(c)).ToList();

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace GrimList.Core;
@@ -39,9 +40,10 @@ public static class ReferenceModel
     public static string Owner(SourceInfo source) => source.Name.StartsWith("BSData", StringComparison.OrdinalIgnoreCase)
         ? "bsdata:" + source.Edition : "source-" + Hash(source.Url.Length > 0 ? source.Url.Trim().TrimEnd('/') : source.Name.Trim());
     public static string Clean(string value) => Regex.Replace(value.Trim().Replace("\r\n", "\n"), @"\s+", " ");
-    public static string LogicalKey(ReferenceCard c) => DataJson.Write(new[] { c.Details?.Edition ?? c.Source?.Edition ?? "", Key(c.Faction),
+    public static string LogicalKey(ReferenceCard c) => LogicalKey(c, DataJson.Options);
+    private static string LogicalKey(ReferenceCard c, JsonSerializerOptions json) => JsonSerializer.Serialize(new[] { c.Details?.Edition ?? c.Source?.Edition ?? "", Key(c.Faction),
         Key(c.Section), c.Details?.Scope ?? (c.Detachment.Length > 0 ? "Detachment" : ArmyReferences.IsCore(c) ? "Global" : "Faction"),
-        string.Join("|", (c.Details?.Detachments ?? (c.Detachment.Length > 0 ? [new(c.Detachment)] : [])).Select(t => Key(t.Name)).Order()), Key(c.Name) });
+        string.Join("|", (c.Details?.Detachments ?? (c.Detachment.Length > 0 ? [new(c.Detachment)] : [])).Select(t => Key(t.Name)).Order()), Key(c.StoredName) }, json);
     public static ReferenceCard Canonical(ReferenceCard card, SourceInfo fallback)
     {
         var source = card.Source ?? fallback;
@@ -54,11 +56,20 @@ public static class ReferenceModel
             Detachments = details.Detachments ?? (card.Detachment.Length > 0 ? [new(card.Detachment)] : []) };
         var next = card with { Source = source, Details = details, Section = Category(card.Section), Faction = details.Scope == "Global" ? "Core" : card.Faction };
         if (details.Id.Length == 0)
-            details = details with { Id = "ref-" + Hash(DataJson.Write(new[] { details.Edition, details.SourceId, details.FactionId.Length > 0 ? details.FactionId : Key(card.Faction),
-                details.SourceCardId.Length > 0 ? details.SourceCardId : LogicalKey(next) })) };
+            details = details with { Id = CreateId(details, card.Faction, next, DataJson.Options) };
         next = next with { Details = details };
         return next with { Details = details with { SemanticHash = ContentHash(next) } };
     }
+    private static string CreateId(ReferenceDetails details, string faction, ReferenceCard card, JsonSerializerOptions json) => "ref-" + Hash(JsonSerializer.Serialize(new[] {
+        details.Edition, details.SourceId, details.FactionId.Length > 0 ? details.FactionId : Key(faction),
+        details.SourceCardId.Length > 0 ? details.SourceCardId : LogicalKey(card, json) }, json));
+    private static readonly JsonSerializerOptions[] platformJson = [new(DataJson.Options) { NewLine = "\r\n" }, new(DataJson.Options) { NewLine = "\n" }];
+    /// <summary>
+    /// The IDs that Windows and Android give to this canonical card. A created ID is a hash of JSON with
+    /// the platform's newline, so official data built on Windows can name a card by another ID.
+    /// </summary>
+    public static IEnumerable<string> PlatformIds(ReferenceCard card) => card.Details is { } details
+        ? platformJson.Select(json => CreateId(details, card.Faction, card, json)) : [];
     public static string ContentHash(ReferenceCard c) => Hash(DataJson.Write(new { Name = Clean(c.Name), Cost = Clean(c.Cost),
         Text = Clean(c.Text), Timing = Clean(c.Details?.Timing ?? ""), Target = Clean(c.Details?.Target ?? ""),
         Effect = Clean(c.Details?.Effect ?? ""), Restrictions = Clean(c.Details?.Restrictions ?? ""),

@@ -299,7 +299,10 @@ public static partial class EffectiveDatasheets
             foreach (var modifier in CompiledRuleText.Weapons(ability)) Apply(modifier);
         }
         weapons = WeaponRules.ApplyKeywords(weapons, weaponKeywords, applied);
-        return new(original, Current(), applied.DistinctBy(a => (a.Source, a.Id, a.Target, a.Characteristic, a.BaseValue, a.EffectiveValue, a.Conditional)).ToList());
+        var result = Current();
+        if (SwitchedOffWarnings(army, entry, data, result, enhancement) is { Count: > 0 } lost)
+            result = result with { Profile = result.Profile! with { Warnings = (result.Profile!.Warnings ?? []).Union(lost).ToList() } };
+        return new(original, result, applied.DistinctBy(a => (a.Source, a.Id, a.Target, a.Characteristic, a.BaseValue, a.EffectiveValue, a.Conditional)).ToList());
     }
     public static string Stat(string name) => Key(name) switch { "MOVE" or "MOVEMENT" or "M" => "M", "TOUGHNESS" or "T" => "T", "SAVE" or "SV" => "Sv",
         "WOUNDS" or "W" => "W", "LEADERSHIP" or "LD" => "LD", "OBJECTIVECONTROL" or "OC" => "OC",

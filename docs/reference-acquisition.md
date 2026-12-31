@@ -6,10 +6,9 @@ Python 3.10+ standard-library HTTP and HTML parsing. The C# entry point validate
 the candidate with `StructuredJsonReferenceAdapter`, runs `DatasetMerge.Prepare`
 and exports a portable pack plus an import preview. It never opens the active
 database or applies an import. Windows and Android consume these packs offline
-without a Python dependency. Since the October 27 source change, explicit 11e
-BSData updates also use the shared .NET stratagem downloader for mapped source
-pages; opening the app remains offline. See
-`docs/stratagem-refresh-and-importer-gaps.txt` for its supported layouts,
+without a Python dependency. The shared .NET downloader for
+mapped stratagem pages was removed together with online BSData updates. See
+`docs/stratagem-refresh-and-importer-gaps.txt` for its former layouts,
 compatibility checks and live-acquisition limitations. The historical
 acquisition results below describe their pinned inputs, not current coverage.
 
@@ -394,8 +393,8 @@ occurrences are reported; conflicting incoming cards are quarantined.
 - `reference-verification.json`: recorded test results, pack hash, reproducibility
   evidence and remaining real-source acceptance limits for this delivery.
 
-Import the validated JSON explicitly with **Manage data → Import rules references**
-on either platform. Review changes and conflicts before applying. Existing dataset
+Import the validated JSON explicitly under **Manage data → Advanced**: with **Import rules
+references** on Android, or **Choose local source** on Windows. Review changes and conflicts before applying. Existing dataset
 exports then carry the same canonical cards, provenance and coverage to Android.
 Raw HTML/text and acquisition caches are never part of the portable dataset.
 

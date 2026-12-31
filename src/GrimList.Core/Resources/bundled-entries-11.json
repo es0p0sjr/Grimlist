@@ -1,0 +1,265 @@
+{
+  "Source": {
+    "Name": "Wahapedia - data export",
+    "Version": "2026-12-28",
+    "Date": "2026-12-28",
+    "Url": "https://wahapedia.ru/wh40k11ed/the-rules/data-export/",
+    "Edition": "11",
+    "ContentHash": "f7cf8ac1e61f7b0c2324dea319619239cbc7eb49ef82e67f796a9601a2f8bd10"
+  },
+  "Notes": "Dated reference snapshot of entries that the unit library lacks. Names, prices and kinds are those of the official points pages. An entry of another source with the same name replaces it.",
+  "Contexts": [
+    {
+      "Faction": "Black Templars",
+      "CatalogueId": "36d3-36bc-68dd-40ac"
+    },
+    {
+      "Faction": "Blood Angels",
+      "CatalogueId": "4ef9-15ce-e3e6-36de"
+    },
+    {
+      "Faction": "Dark Angels",
+      "CatalogueId": "470a-6daa-9014-12df"
+    },
+    {
+      "Faction": "Deathwatch",
+      "CatalogueId": "f89b-84e0-6e3b-f1e2"
+    },
+    {
+      "Faction": "Imperial Fists",
+      "CatalogueId": "5d6e-fd3-330a-11dd"
+    },
+    {
+      "Faction": "Iron Hands",
+      "CatalogueId": "f27e-18c0-b73e-748e"
+    },
+    {
+      "Faction": "Raven Guard",
+      "CatalogueId": "6e59-e1ee-47ad-6ce5"
+    },
+    {
+      "Faction": "Salamanders",
+      "CatalogueId": "2261-79a5-19d9-1668"
+    },
+    {
+      "Faction": "Space Marines",
+      "CatalogueId": "e0af-67df-9d63-8fb7"
+    },
+    {
+      "Faction": "Space Wolves",
+      "CatalogueId": "94bb-3284-ee14-57a1"
+    },
+    {
+      "Faction": "Ultramarines",
+      "CatalogueId": "4029-9237-e8db-af55"
+    },
+    {
+      "Faction": "White Scars",
+      "CatalogueId": "67c1-fc13-f9a1-cbbf"
+    }
+  ],
+  "Entries": [
+    {
+      "Id": "000011168002",
+      "Section": "Enhancements",
+      "Name": "Beacon Angelis",
+      "Detachment": "Deathwatch Support",
+      "Cost": "25 pts",
+      "IsUpgrade": false,
+      "Factions": [
+        "Black Templars",
+        "Blood Angels",
+        "Dark Angels",
+        "Space Marines",
+        "Space Wolves"
+      ],
+      "Text": "ADEPTUS ASTARTES model only. If this unit is a Kill Team unit, this unit has:\n\n• Deep Strike.\n• When you target this unit with the Rapid Ingress Stratagem, that use is -1CP."
+    },
+    {
+      "Id": "000011167",
+      "Section": "Detachments",
+      "Name": "Mission Tactics",
+      "Detachment": "Deathwatch Support",
+      "Cost": "1 DP",
+      "IsUpgrade": false,
+      "Factions": [
+        "Black Templars",
+        "Blood Angels",
+        "Dark Angels",
+        "Space Marines",
+        "Space Wolves"
+      ],
+      "Text": "Friendly KILL TEAM units with this ability have the following abilities:\n\nFuror Tactics\n\nIf the devastator doctrine is active for your unit, your unit’s attacks have [SUSTAINED HITS 1].\n\nMalleus Tactics\n\nIf the tactical doctrine is active for your unit, your unit’s attacks have [LETHAL HITS].\n\nPurgatus Tactics\n\nIf the assault doctrine is active for your unit, your unit’s attacks that target an enemy unit within 9\" of this unit have [PRECISION].\n\nDEATHWATCH ALLIES\nYou can include up to one DEATHWATCH KILL TEAM unit and up to one DEATHWATCH CHARACTER unit in your army, even though they do not have the same Chapter faction keyword as other units in your army.\n\nWhen mustering your army, unless otherwise stated, you cannot select a DEATHWATCH model to be your WARLORD. In addition DEATHWATCH units can only contain enhancements taken from this detachment.\n\nThis is an exception to the Space Marine Chapters army rule, as well as to the specific Chapter restrictions listed in detachments."
+    },
+    {
+      "Id": "000008353003",
+      "Section": "Enhancements",
+      "Name": "Laurels of Triumph",
+      "Detachment": "Gladius Task Force",
+      "Cost": "20 pts",
+      "IsUpgrade": false,
+      "Factions": [
+        "Black Templars",
+        "Blood Angels",
+        "Dark Angels",
+        "Deathwatch",
+        "Imperial Fists",
+        "Iron Hands",
+        "Raven Guard",
+        "Salamanders",
+        "Space Marines",
+        "Space Wolves",
+        "Ultramarines",
+        "White Scars"
+      ],
+      "Text": "ADEPTUS ASTARTES model only. This model’s melee attacks have:\n• +1 S and AP.\n• Or: If the assault doctrine is active for this unit, +2 S and AP."
+    },
+    {
+      "Id": "000008353002",
+      "Section": "Enhancements",
+      "Name": "Standard of the Emperor Ascendant",
+      "Detachment": "Gladius Task Force",
+      "Cost": "25 pts",
+      "IsUpgrade": false,
+      "Factions": [
+        "Black Templars",
+        "Blood Angels",
+        "Dark Angels",
+        "Deathwatch",
+        "Imperial Fists",
+        "Iron Hands",
+        "Raven Guard",
+        "Salamanders",
+        "Space Marines",
+        "Space Wolves",
+        "Ultramarines",
+        "White Scars"
+      ],
+      "Text": "Ancient model only. This model has:\n• +1 OC and Ld.\n• Feel No Pain 5+.\n• The following ability:\nAncient Exhortation (Once per battle, per army): When this unit is selected to fight, you can use this ability. If you do, this unit’s melee attacks have +1 A until the end of the phase."
+    },
+    {
+      "Id": "000008478003",
+      "Section": "Enhancements",
+      "Name": "Gunnery Honours",
+      "Detachment": "Ironstorm Spearhead",
+      "Cost": "15 pts",
+      "IsUpgrade": true,
+      "Factions": [
+        "Black Templars",
+        "Blood Angels",
+        "Dark Angels",
+        "Deathwatch",
+        "Imperial Fists",
+        "Iron Hands",
+        "Raven Guard",
+        "Salamanders",
+        "Space Marines",
+        "Space Wolves",
+        "Ultramarines",
+        "White Scars"
+      ],
+      "Text": "Adeptus Astartes Vehicle unit only (excluding Dedicated Transport/Fly/Walker units). This unit’s ranged attacks have [Heavy]."
+    },
+    {
+      "Id": "000008478002",
+      "Section": "Enhancements",
+      "Name": "Redoubtable Machine Spirit",
+      "Detachment": "Ironstorm Spearhead",
+      "Cost": "25 pts",
+      "IsUpgrade": true,
+      "Factions": [
+        "Black Templars",
+        "Blood Angels",
+        "Dark Angels",
+        "Deathwatch",
+        "Imperial Fists",
+        "Iron Hands",
+        "Raven Guard",
+        "Salamanders",
+        "Space Marines",
+        "Space Wolves",
+        "Ultramarines",
+        "White Scars"
+      ],
+      "Text": "Adeptus Astartes Vehicle unit only (excluding Dedicated Transport/Fly/Walker units). This unit:\n• Has 5+ InSv.\n• At the end of your Command phase, heals 1 wound."
+    },
+    {
+      "Id": "000008486002",
+      "Section": "Enhancements",
+      "Name": "Supercharged Engines",
+      "Detachment": "Stormlance Task Force",
+      "Cost": "10 pts",
+      "IsUpgrade": true,
+      "Factions": [
+        "Black Templars",
+        "Blood Angels",
+        "Dark Angels",
+        "Deathwatch",
+        "Imperial Fists",
+        "Iron Hands",
+        "Raven Guard",
+        "Salamanders",
+        "Space Marines",
+        "Space Wolves",
+        "Ultramarines",
+        "White Scars"
+      ],
+      "Text": "Adeptus Astartes Mounted unit only. This unit can re-roll advance rolls."
+    },
+    {
+      "Id": "000008486003",
+      "Section": "Enhancements",
+      "Name": "Auspex Triangulation Shrines",
+      "Detachment": "Stormlance Task Force",
+      "Cost": "10 pts",
+      "IsUpgrade": true,
+      "Factions": [
+        "Black Templars",
+        "Blood Angels",
+        "Dark Angels",
+        "Deathwatch",
+        "Imperial Fists",
+        "Iron Hands",
+        "Raven Guard",
+        "Salamanders",
+        "Space Marines",
+        "Space Wolves",
+        "Ultramarines",
+        "White Scars"
+      ],
+      "Text": "Adeptus Astartes speeder unit only. At the start of your Shooting phase, select one visible enemy unit within 12\" of this unit. That enemy unit is spotted:\n• While a unit is spotted, that unit has +3\" detection range.",
+      "Units": [
+        "Land Speeder",
+        "Land Speeder Vengeance",
+        "Ravenwing Darkshroud",
+        "Storm Speeder Hailstrike",
+        "Storm Speeder Hammerstrike",
+        "Storm Speeder Thunderstrike"
+      ]
+    },
+    {
+      "Id": "000009835005",
+      "Section": "Enhancements",
+      "Name": "Unto Death",
+      "Detachment": "Angelic Inheritors",
+      "Cost": "15 pts",
+      "IsUpgrade": false,
+      "Factions": [
+        "Blood Angels"
+      ],
+      "Text": "ADEPTUS ASTARTES model only. (Once per battle, per army) In your Command phase you can use this ability. If you do, until the end of the turn this unit can:\n• Re-roll advance rolls.\n• Re-roll charge rolls."
+    },
+    {
+      "Id": "000011095003",
+      "Section": "Enhancements",
+      "Name": "Nightforged Battery",
+      "Detachment": "Darkflight Pursuit",
+      "Cost": "10 pts",
+      "IsUpgrade": true,
+      "Factions": [
+        "Dark Angels"
+      ],
+      "Text": "Land Speeder Vengeance unit only. This unit can re-roll:\n• Rolls to determine the A of a weapon.\n• Hazard rolls."
+    }
+  ]
+}

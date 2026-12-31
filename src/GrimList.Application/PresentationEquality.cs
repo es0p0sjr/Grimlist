@@ -29,7 +29,8 @@ public static class PresentationEquality
     }
     public static bool Stats(UnitProfile? left, UnitProfile? right)
         => ReferenceEquals(left, right) || Characteristics(left?.Characteristics, right?.Characteristics)
-            && Sequence(left?.Models, right?.Models, static (a, b) => a.Name == b.Name && Characteristics(a.Characteristics, b.Characteristics));
+            && Sequence(left?.Models, right?.Models, static (a, b) => a.Name == b.Name && Characteristics(a.Characteristics, b.Characteristics)
+                && Sequence(a.Keywords, b.Keywords));
     public static bool Weapon(WeaponProfile left, WeaponProfile right)
         => ReferenceEquals(left, right) || left.Name == right.Name && left.Type == right.Type && left.Range == right.Range
             && left.Attacks == right.Attacks && left.Skill == right.Skill && left.Strength == right.Strength && left.Ap == right.Ap

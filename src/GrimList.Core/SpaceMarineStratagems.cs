@@ -98,12 +98,12 @@ public static class SpaceMarineStratagems
                         Details: new(Edition: "11", SourceType: "Wahapedia", Scope: "Detachment", FactionId: definition.FactionId,
                             Detachments: [new(definition.Name, definition.Id)], Timing: entry.Timing, Target: entry.Target,
                             Effect: entry.Effect, Restrictions: entry.Restrictions));
-                    if (Owned(card) || cards.Any(c => Scope(c) && Key(c.Name) == Key(entry.Name))) continue;
+                    if (Owned(card) || cards.Any(c => Scope(c) && Key(c.StoredName) == Key(entry.Name))) continue;
                     cards.Add(ReferenceModel.Canonical(card, pack.Source));
                 }
                 // Complete means all entries in this dated page snapshot, not a
                 // claim of official verification. Mixed/manual scopes stay partial.
-                var complete = supplied.All(e => cards.Any(c => Scope(c) && Key(c.Name) == Key(e.Name)
+                var complete = supplied.All(e => cards.Any(c => Scope(c) && Key(c.StoredName) == Key(e.Name)
                     && c.Source == pack.Source && c.Details?.Status == "Active" && !Owned(c)));
                 var declaration = new ReferenceCoverage(owner, "11", Faction: context.Faction, Detachment: definition.Name,
                     State: complete ? "Complete" : "Partial", Mode: complete ? "CompleteForDetachment" : "Partial",

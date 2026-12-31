@@ -122,6 +122,7 @@ internal sealed class RosterPdf
             foreach (var note in RosterExport.AttachmentNotes(army, data, entry)) pdf.Text(note, 10, true);
             if (profile == null) { pdf.Text("Datasheet unavailable. Import this unit's datasheet to include its rules and profiles."); continue; }
             pdf.Text(string.Join(" · ", MusterRules.Keywords(army, unit!, data)), 9);
+            foreach (var line in EffectiveDatasheetDisplay.ModelKeywords(profile)) pdf.Text(line, 9);
             var models = profile.Models?.Count > 0 ? profile.Models : profile.Characteristics != null ? [new ModelProfile(unit!.Name, profile.Characteristics)] : new List<ModelProfile>();
             foreach (var model in models)
             {
@@ -144,13 +145,13 @@ internal sealed class RosterPdf
             }
             if (entry.Enhancement is { } enhancement)
             {
-                pdf.Heading("Enhancement / upgrade: " + enhancement.Name);
+                pdf.Heading("Enhancement / upgrade: " + Enhancements.ShownName(army, data, enhancement));
                 pdf.Text(Enhancements.Find(army, data, enhancement)?.Text ?? "Rule text unavailable.");
             }
             pdf.Heading("Abilities");
             void Ability(AbilityCard ability, int depth = 0)
             {
-                pdf.Heading((depth > 0 ? "Option: " : "") + ability.Name); pdf.Text(ability.Text);
+                pdf.Heading((depth > 0 ? "Option: " : "") + ability.Name); pdf.Text(ability.DisplayText);
                 foreach (var option in ability.Options) Ability(option, depth + 1);
             }
             foreach (var ability in AbilityGroups.Create(allWeapons ? profile.Abilities ?? [] : Loadouts.Abilities(unit!, entry.Loadout)))
@@ -160,7 +161,7 @@ internal sealed class RosterPdf
             {
                 pdf.Heading("Attached unit abilities");
                 pdf.Text("Weapon profiles above show imported base values. Apply the following effects when their conditions are met.", 9);
-                foreach (var effect in effects) { pdf.Heading(effect.Source + " — " + effect.Ability.Name); pdf.Text(effect.Ability.Text); }
+                foreach (var effect in effects) { pdf.Heading(effect.Source + " — " + effect.Ability.Name); pdf.Text(effect.Ability.DisplayText); }
             }
             foreach (var warning in profile.Warnings ?? []) pdf.Text("Source note: " + warning, 8);
             var source = unit!.ProfileSource ?? data!.Source;

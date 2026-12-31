@@ -29,7 +29,7 @@ public static class ArmyReferences
             : [];
         return imported.Concat(fallback)
             .DistinctBy(c => (UnitIdentity.Normalize(c.Faction), UnitIdentity.Normalize(c.Section),
-                UnitIdentity.Normalize(c.Detachment), UnitIdentity.Normalize(c.Name))).ToList();
+                UnitIdentity.Normalize(c.Detachment), UnitIdentity.Normalize(c.StoredName))).ToList();
     }
 
     public static List<string> MissingStratagemDetachments(ArmyList army, Dataset? data) => DetachmentRules.Selected(army)

@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Net;
 using System.Text.Json.Nodes;
 using GrimList.Core;
 
@@ -185,21 +184,6 @@ internal static class AllArmyChecks
             var complete = imported with { ReferenceCards = [card with { Text = "Terminator model only. Updated effect.", Cost = "20 pts" }] };
             Check(DatasetMerge.Prepare(original, complete, ImportLayer.Combined).Dataset.ReferenceCards!.Single().Cost == "20 pts", "Complete enhancement update was blocked");
         });
-        test("BSData download imports every army in one pinned repository archive", () =>
-        {
-            var zip = Zip(); const string sha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-            using var client = new HttpClient(new Handler(request => request.RequestUri!.Host == "api.github.com"
-                ? new StringContent("[{\"sha\":\"" + sha + "\",\"commit\":{\"committer\":{\"date\":\"2026-10-02T12:00:00Z\"}}}]")
-                : request.RequestUri.AbsolutePath.EndsWith(sha) ? new ByteArrayContent(zip) : throw new Exception("Download not pinned")));
-            var result = new BsDataClient(client).Download("11", Path.Combine(root, "all-armies-download")).GetAwaiter().GetResult();
-            Check(result.Dataset.Units.Select(u => u.Faction).Distinct().Count() == 6, "Downloader still imports only Death Guard");
-            Check(DataJson.Read<Dataset>(File.ReadAllText(Path.Combine(result.CacheDirectory, "dataset.json"))).Units.Count == result.Dataset.Units.Count, "Offline cache incomplete");
-        });
         File.WriteAllBytes(Path.Combine(root, "all-armies-fixture.zip"), Zip());
-    }
-    private sealed class Handler(Func<HttpRequestMessage, HttpContent> respond) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-            => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = request, Content = respond(request) });
     }
 }

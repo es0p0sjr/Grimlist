@@ -81,7 +81,7 @@ public static class EnhancementLibraryRepair
             // A missing/corrupt cache must not prevent the saved library from opening.
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
         }
-        var result = ApplyEvidence(current, evidence);
+        var result = OfficialErrata.Keep(current, data => ApplyEvidence(data, evidence), DataPackageUpdate.WithEvidence);
         if (!ReferenceEquals(result, current))
         {
             repository.ApplyImport(result, DataJson.Write(current));

@@ -74,12 +74,12 @@ public static class DetachmentCatalogue
                     // or a deliberate rules-pack override to this bundled snapshot.
                     if (previous.Source?.Name.StartsWith("BSData", StringComparison.OrdinalIgnoreCase) == true
                         && previous.Source.Date.Length > 0 && string.CompareOrdinal(previous.Source.Date, definition.Source!.Date) < 0)
-                        definitions[index] = definition;
+                        definitions[index] = OfficialCosts.Keep(previous, definition);
                     continue;
                 }
                 definitions.Add(definition);
                 foreach (var card in bundled.Value.Cards.Where(c => c.Faction == definition.Faction && Key(c.Detachment) == Key(definition.Name)))
-                    if (!cards.Any(c => c.Faction == card.Faction && Key(c.Detachment) == Key(card.Detachment) && c.Section == card.Section && Key(c.Name) == Key(card.Name))
+                    if (!cards.Any(c => c.Faction == card.Faction && Key(c.Detachment) == Key(card.Detachment) && c.Section == card.Section && Key(c.StoredName) == Key(card.Name))
                         && !(data.RulesPacks ?? []).Any(p => RulesPacks.OwnsCard(p, card))) cards.Add(card);
             }
         }

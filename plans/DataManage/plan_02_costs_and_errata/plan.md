@@ -82,17 +82,17 @@ Size exceptions: step 07 changes both frontends, so the wording stays identical.
 
 ## Acceptance checklist
 
-- [ ] The 8 DP, 14 disposition and 53 enhancement errors are corrected, or superseded with newer official evidence.
-- [ ] Unmatched official entries are listed and keep their installed values.
-- [ ] Only approved spelling matches are used.
-- [ ] Deathwatch Support exists in five factions and has its Stratagems from the already installed export.
-- [ ] Official costs survive close and reopen, a later local BSData import, and the bundled supplement.
-- [ ] Retired detachments are still recognised after a cost update.
-- [ ] Format 1 is still built, and the app still reads it.
-- [ ] Every `/updates` entry is matched or listed as unmatched, and the package has no rules text.
-- [ ] The app says when official wording changed but is not available, and stops saying so when the installed text matches.
-- [ ] A bound release candidate, review report and publishing instructions exist.
-- [ ] Data Library tests, both builds and the full regression pass, apart from Known failures.
+- [x] The 8 DP, 14 disposition and 53 enhancement errors are corrected, or superseded with newer official evidence. Evidence: `KnownPoints`, `KnownDispositions` and `KnownEnhancements` in the check "The included package corrects the known costs and gives Deathwatch Support its Stratagems", final regression.
+- [x] Unmatched official entries are listed and keep their installed values. Evidence: "Rows that do not fit are reported and keep the installed values" and the included package check.
+- [x] Only approved spelling matches are used. Evidence: 0 of 19 spelling matches approved; the included package check confirms that two unapproved ones keep their installed value; "another spelling" in the name fallback check.
+- [x] Deathwatch Support exists in five factions and has its Stratagems from the already installed export. Evidence: the included package check: five factions, four Wahapedia Stratagems each.
+- [x] Official costs survive close and reopen, a later local BSData import, and the bundled supplement. Evidence: `artifacts/sync-evidence/plan-02-gate-final/sequence-full.log` and `sequence-subset.log`; "Local BSData reimports and the older supplement keep official costs, also after reopening"; "A bundled detachment supplement refreshes a definition without its official cost".
+- [x] Retired detachments are still recognised after a cost update. Evidence: "Added detachments stay visible, and retired ones stay retired".
+- [x] Format 1 is still built, and the app still reads it. Evidence: Data Library tests (step 02 rebuilt format 1); `plan-02-gate-final/sequence-subset.log`: the published format 1 file previews and applies with 1,625 price changes.
+- [x] Every `/updates` entry is matched or listed as unmatched, and the package has no rules text. Evidence: 870 of 870 entries, of which 160 `Unmatched`, in the included package check; Data Library no-text tests; the 20 longest package strings are generated review messages, at most 208 characters.
+- [x] The app says when official wording changed but is not available, and stops saying so when the installed text matches. Evidence: "Only installed text that provably matches clears a wording warning"; desktop smoke `--library-sync-only`, which clears a Stratagem notice by new wording.
+- [x] A bound release candidate, review report and publishing instructions exist. Evidence: `GrimList.DataLibrary/dist/grimlist-data-11e-2026.12.29.1/` (package, `review.md`, `PUBLISHING.md`), bound in `releases/`; same SHA-256 as the included file.
+- [x] Data Library tests, both builds and the full regression pass, apart from Known failures. Evidence: step 09 row in `state.md`.
 
 ## Test strategy
 

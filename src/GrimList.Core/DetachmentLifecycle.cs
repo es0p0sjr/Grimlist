@@ -59,7 +59,7 @@ public static class DetachmentLifecycle
             if (!incoming.IsBsDataDownload && current != null)
             {
                 if (old?.Source.ContentHash != next.Source.ContentHash)
-                    warnings.Add($"{next.Faction}: retained installed detachment authority; a local/cached import cannot reverse retirement. Download BSData to reconcile detachments.");
+                    warnings.Add($"{next.Faction}: retained installed detachment authority; a local/cached import cannot reverse retirement.");
                 continue;
             }
             if (old != null && old.CatalogueId != next.CatalogueId)
@@ -105,7 +105,7 @@ public static class DetachmentLifecycle
         var cards = new List<ReferenceCard>();
         bool OwnsCard(ReferenceCard c) => (data.RulesPacks ?? []).Any(p => Names(data, c.Faction, c.Detachment)
             .Any(n => RulesPacks.OwnsCard(p, c with { Detachment = n })));
-        string CardKey(ReferenceCard c) => string.Join("|", Key(c.Faction), Key(c.Section), Key(c.Name),
+        string CardKey(ReferenceCard c) => string.Join("|", Key(c.Faction), Key(c.Section), Key(c.StoredName),
             string.Join(",", (c.Details?.Detachments is { Count: > 0 } targets ? targets.Select(t => t.Name) : [c.Detachment]).Select(Key).Order()));
         var originalCardKeys = (data.ReferenceCards ?? []).Select(CardKey).ToHashSet();
         var remappedCardKeys = new HashSet<string>();

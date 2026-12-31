@@ -143,22 +143,22 @@ Exact paths and actions are in each plan's "Source inventory". Paths used by mor
 
 ## 7. Program acceptance
 
-The final audit (plan 03 step 07) ticks these.
+Decided by the final audit (plan 03 step 07) on 2026-12-29: all 14 accepted. Logs are in `artifacts/sync-evidence/`; names in quotes are checks in `plan-03-regression.log` there.
 
-- [ ] A1. One press on either platform checks all sources, with at most one review and one Apply. (01; 03 step 05)
-- [ ] A2. Failed, cancelled, offline or stale: the library is unchanged. One failing source is shown, and the other can still be applied. (01; 03 step 05)
-- [ ] A3. "Everything is up to date" appears without Apply when nothing changed. (01)
-- [ ] A4. The review shows counts by type, army totals before and after, and items needing a check. (01, 02, 03)
-- [ ] A5. A detachment added in the same sync receives its Stratagems, also from an already installed export revision; one bad match does not block others. (01, 02)
-- [ ] A6. The 8 DP, 14 disposition and 53 enhancement errors are corrected, or superseded by newer official evidence; unmatched rows are listed and keep their values. (02)
-- [ ] A7. Synced costs survive close and reopen; retired detachments are still recognised; a format 1 file still works in installed apps. (02)
-- [ ] A8. Every `/updates` entry is matched or listed; missing new wording is stated; the checklist has no rules text. (02)
-- [ ] A9. Armies keep units and IDs; every changed total is explained; provisional entries are never shown as confirmed; the credit and link are visible. (03)
-- [ ] A10. Restore returns to an earlier version through review and Apply without losing armies. (01; 03 step 05)
-- [ ] A11. The main screen has no technical fields; tools are under Advanced; nothing links to removed BSData repositories; local BSData import works. (01)
-- [ ] A12. New automated tests exist; desktop and Android build; the full regression passes apart from Known failures; anything not run is reported. (03 steps 05, 07)
-- [ ] A13. Documents match the code. (03 step 06)
-- [ ] A14. No session published, uploaded, committed, pushed or changed a version; the units package is not embedded or published without a confirmed licence. (03 step 07)
+- [x] A1. One press on either platform checks all sources, with at most one review and one Apply. (01; 03 step 05) **Evidence:** Regression: "Sync combines both sources in one review, applies once, and is then up to date"; `plan-03-gate/windows-live.log`; `plan-03-gate/android/run1.txt` to `run3.txt`.
+- [x] A2. Failed, cancelled, offline or stale: the library is unchanged. One failing source is shown, and the other can still be applied. (01; 03 step 05) **Evidence:** `plan-03-gate/` `cancel.log`, `stale.log`, `kill.log`, `sources.log`; regression: "One failing source is shown and does not block the other", "A sync review is refused after another import, and a failed Apply changes nothing".
+- [x] A3. "Everything is up to date" appears without Apply when nothing changed. (01) **Evidence:** `plan-03-gate/restore.log` (110 s: up to date, no review); smoke `--library-sync-only` and its up-to-date capture. Not seen on Android.
+- [x] A4. The review shows counts by type, army totals before and after, and items needing a check. (01, 02, 03) **Evidence:** `plan-03-gate/import.log`; capture `desktop.png.sync-units-review.png` of step 04; Android captures 03 and 04 of step 04; `plan-03-gate/android/run1.txt`.
+- [x] A5. A detachment added in the same sync receives its Stratagems, also from an already installed export revision; one bad match does not block others. (01, 02) **Evidence:** `plan-03-gate/sources.log` and `restore.log` (20 Stratagems from the installed export revision); regression: "The included package corrects the known costs and gives Deathwatch Support its Stratagems", "Sync import lists ambiguous and missing detachments, keeps their cards and source, and updates the rest".
+- [x] A6. The 8 DP, 14 disposition and 53 enhancement errors are corrected, or superseded by newer official evidence; unmatched rows are listed and keep their values. (02) **Evidence:** Regression: "The included package corrects the known costs and gives Deathwatch Support its Stratagems", "Rows that do not fit are reported and keep the installed values"; fresh official check in plan 02 step 08.
+- [x] A7. Synced costs survive close and reopen; retired detachments are still recognised; a format 1 file still works in installed apps. (02) **Evidence:** `plan-02-gate-final/sequence-full.log`; regression: "Added detachments stay visible, and retired ones stay retired". `mfm-points.json` is unchanged, and the reader of 0.2.43 accepted it at `c44731d` (plan 01 step 00, `--published-points-only`). An installed 0.2.43 app was not run.
+- [x] A8. Every `/updates` entry is matched or listed; missing new wording is stated; the checklist has no rules text. (02) **Evidence:** Regression: 870 entries, 217 updated, 363 wording unavailable, 130 information, 160 unmatched; "Only installed text that provably matches clears a wording warning"; Data Library `test_every_entry_is_counted`, `test_official_text_is_refused_in_any_output`.
+- [x] A9. Armies keep units and IDs; every changed total is explained; provisional entries are never shown as confirmed; the credit and link are visible. (03) **Evidence:** `plan-03-gate/` `open.log`, `import.log`, `kept.log`; Data Library `test_provisional_and_combat_patrol_units_are_left_out`; credit captures of step 04 on both platforms.
+- [x] A10. Restore returns to an earlier version through review and Apply without losing armies. (01; 03 step 05) **Evidence:** `plan-03-gate/restore.log`; regression: "Restore replaces the library, survives reopening, and can be undone with armies unchanged". Applying a restore was not seen on Android.
+- [x] A11. The main screen has no technical fields; tools are under Advanced; nothing links to removed BSData repositories; local BSData import works. (01) **Evidence:** Captures `desktop.png.sync-main.png` and Android 06 of step 04; no code opens a BSData address (the source URL box under Advanced only has one as its default text); regression: "A local BSData ZIP previews without saving and then applies points and datasheets".
+- [x] A12. New automated tests exist; desktop and Android build; the full regression passes apart from Known failures; anything not run is reported. (03 steps 05, 07) **Evidence:** `LibrarySyncChecks.cs`, `LibraryRestoreChecks.cs`, `DataPackageChecks.cs`, `DatasheetPackageChecks.cs`; `plan-03-gate/build-slnx.log`, `build-mobile.log`; `plan-03-regression.log`: 644 PASS, 1 FAIL, known. Run in parallel segments, not through `Test-Regression.ps1`.
+- [x] A13. Documents match the code. (03 step 06) **Evidence:** Label and claim list of step 06; five random entries checked again; one correction in `docs/deployment.md`.
+- [x] A14. No session published, uploaded, committed, pushed or changed a version; the units package is not embedded or published without a confirmed licence. (03 step 07) **Evidence:** Reflogs, remote branches and the public release list: nothing after 2026-11-07; version files equal `c44731d`; a scan of all embedded resources finds no 40kdc data. One exception: the two baseline commits (`c44731d`, `5c8ca24`) were made by the agent on the user's one-time authorization (plan 01 step 00).
 
 ## 8. Traceability
 

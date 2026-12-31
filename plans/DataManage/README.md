@@ -11,6 +11,7 @@
 | `plan_01_sync_foundation` | The button, the review, Restore, and no dead downloads | 00 to 08 |
 | `plan_02_costs_and_errata` | Official costs and a list of official rules changes | 01 to 09 |
 | `plan_03_units_and_closeout` | Units from 40kdc-data, final checks and documents | 01 to 07 |
+| `plan_04_errata_operations` | Errata that need a new operation in the app: 3 built on 2026-12-31, `SetModelCount` not chosen | none |
 
 ## Before you start
 

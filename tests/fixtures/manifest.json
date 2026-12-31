@@ -427,6 +427,24 @@
       "SHA256": "ed91f93f4a1fb19af67f3be97cee07ee9d30df62ab21d725aa501cb849b9e791",
       "Bytes": 13957,
       "OriginalPath": "projection: BSData/wh40k-11e@da7248777da54218034f09b6271ad89ff6b68a77"
+    },
+    {
+      "Path": "data-package/fingerprint-vectors.json",
+      "SHA256": "2ee7da02165cb125b011c971fe8271a750adffeef415c6fd4b377f14b344cc3a",
+      "Bytes": 8715,
+      "OriginalPath": "GrimList.DataLibrary/tests/data/fingerprint-vectors.json"
+    },
+    {
+      "Path": "official-updates/pages.json",
+      "SHA256": "b53b89977b676e923681a6ece48436e99a641cb93880260819bb6b3055bddf40",
+      "Bytes": 38482,
+      "OriginalPath": "GrimList.DataLibrary/tests/data/official-updates-pages.json"
+    },
+    {
+      "Path": "official-updates/text-reference-vectors.json",
+      "SHA256": "dc682fd8eacc5e91f3b65e39aed33d693502839a4a49aa47be2df372b40cd56c",
+      "Bytes": 9123,
+      "OriginalPath": "GrimList.DataLibrary/tests/data/text-reference-vectors.json"
     }
   ]
 }

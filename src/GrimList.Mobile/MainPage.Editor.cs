@@ -99,7 +99,7 @@ public sealed partial class MainPage
         if (granted.Count > 0) body.Add(Ui.Badge("Muster: " + string.Join(", ", granted), Accent));
         if (entry.Enhancement != null)
         {
-            var badge = Ui.Badge(entry.Enhancement.Name + "\n" + (priced.EnhancementPoints is { } points ? $"{points} pts" : "Points unavailable"), Accent);
+            var badge = Ui.Badge(Enhancements.ShownName(Session.Army, Session.Dataset, entry.Enhancement) + "\n" + (priced.EnhancementPoints is { } points ? $"{points} pts" : "Points unavailable"), Accent);
             badge.AutomationId = "roster-enhancement-" + entry.Id; body.Add(badge);
         }
         foreach (var summary in rosterWargear.GetValueOrDefault(entry.Id) ?? [])

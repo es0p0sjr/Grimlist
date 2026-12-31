@@ -35,12 +35,12 @@ public partial class ImportWindow : Window
         communityLayer = initialLayer ?? ImportLayer.Combined;
         PreviewGrid.RowHeight = 48;
         FallbackFaction.ItemsSource = new[] { "Auto-detect" }.Concat(MfmImporter.Factions); FallbackFaction.SelectedIndex = 0;
-        Provider.SelectedIndex = downloadOnOpen ? (edition == "10" ? 3 : 0) : 1;
+        Provider.SelectedIndex = downloadOnOpen ? (edition == "10" ? 2 : 0) : 1;
         DownloadEdition.SelectedIndex = edition == "10" ? 0 : 1;
         SetProvider(this, new SelectionChangedEventArgs(ComboBox.SelectionChangedEvent, new List<object>(), new List<object>()));
         LayerPicker.SelectedIndex = (int)(initialLayer ?? ImportLayer.Points);
         if (initialLayer == ImportLayer.Profiles)
-            Summary.Text = "Download BSData or choose the original catalogue ZIP to add datasheets and categories. Your points will be preserved.";
+            Summary.Text = "Choose the original catalogue ZIP to add datasheets and categories. Your points will be preserved.";
         foreach (var box in new[] { SourceName, VersionBox, DateBox, UrlBox }) box.TextChanged += SourceChanged;
         Closing += (_, e) =>
         {
@@ -52,7 +52,7 @@ public partial class ImportWindow : Window
     }
     private bool Published => Provider.SelectedIndex == 0;
     private bool Included => Provider.SelectedIndex == 1;
-    private bool Community => Provider.SelectedIndex != 2;
+    private bool Official => Provider.SelectedIndex == 2;
     private async void RepairMissingPoints(object sender, RoutedEventArgs e)
     {
         if (busy || committed) return;
@@ -63,10 +63,10 @@ public partial class ImportWindow : Window
     private void SetProvider(object sender, SelectionChangedEventArgs e)
     {
         if (DownloadFaction == null || DownloadEdition == null) return;
-        DownloadFaction.ItemsSource = Community ? new[] { "All armies" } : new[] { "All factions" }.Concat(MfmImporter.Factions);
+        DownloadFaction.ItemsSource = Official ? new[] { "All factions" }.Concat(MfmImporter.Factions) : new[] { "All armies" };
         DownloadFaction.SelectedIndex = 0;
-        DownloadEdition.Visibility = Community ? Visibility.Visible : Visibility.Collapsed;
-        DownloadButton.Content = Published ? "Check for points update" : Included ? "Use included library" : "↓ Download data";
+        if (Official) DownloadEdition.SelectedIndex = 0;
+        DownloadButton.Content = Published ? "Check for points update" : Included ? "Use included library" : "↓ Download official points";
     }
     private SourceInfo Source => new(SourceName.Text.Trim(), VersionBox.Text.Trim(), DateBox.Text.Trim(), UrlBox.Text.Trim(), Edition: EditionBox.Text.Trim(), ContentHash: downloadedSource?.ContentHash ?? "");
     private ImportLayer Layer => (ImportLayer)Math.Max(0, LayerPicker.SelectedIndex);
@@ -97,7 +97,7 @@ public partial class ImportWindow : Window
         preview = null;
         prepared = null;
         if (ApplyButton == null) return;
-        ApplyButton.IsEnabled = false; PreviewGrid.ItemsSource = null; ChangesList.ItemsSource = null;
+        ApplyButton.IsEnabled = false; CreditButton.Show(false); PreviewGrid.ItemsSource = null; ChangesList.ItemsSource = null;
         Summary.Text = "Source changed. Preview it before applying.";
     }
     private void SetBusy(bool busy)
@@ -227,16 +227,16 @@ public partial class ImportWindow : Window
                 return;
             }
             var progress = StageProgress();
-            var downloaded = await workflow.DownloadAsync(Community, SelectedEdition,
+            var downloaded = await workflow.DownloadAsync(SelectedEdition,
                 DownloadFaction.SelectedIndex == 0 ? null : (string)DownloadFaction.SelectedItem, progress, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             SetLoadedSource(downloaded.Dataset, downloaded.Warnings);
-            LayerPicker.SelectedIndex = Community ? (int)communityLayer : 0; CompleteFaction.IsChecked = false;
-            FileLabel.Text = Community ? $"BSData + MFM · {downloaded.Dataset.Units.Select(u => u.Faction).Distinct().Count()} armies cached locally" : "MFM points downloaded · source snapshot cached locally";
+            LayerPicker.SelectedIndex = (int)ImportLayer.Points; CompleteFaction.IsChecked = false;
+            FileLabel.Text = "Official points downloaded · source snapshot cached locally";
             await PreparePreviewAsync(cancellation.Token);
         }
         catch (OperationCanceledException) { Summary.Text = "Download cancelled or timed out. Local data unchanged."; }
-        catch (HttpRequestException ex) { Summary.Text = "Download unavailable. Local data unchanged. " + ex.Message + (Community ? " Use Choose local source with a BSData repository ZIP saved from GitHub." : ""); }
+        catch (HttpRequestException ex) { Summary.Text = "Download unavailable. Local data unchanged. " + ex.Message; }
         catch (InvalidDataException ex) { Summary.Text = "Downloaded data could not be imported. Local data unchanged. " + ex.Message; }
         catch (Exception ex) { Summary.Text = "Update failed. Local data unchanged. " + ex.Message; }
         finally { downloadCancellation = null; SetBusy(false); }
@@ -328,7 +328,7 @@ public partial class ImportWindow : Window
             SetMetadata(metadata); readDocumentMetadata = false;
         }
         if (layer == ImportLayer.Profiles && parsed.Dataset.Units.Count > 0 && parsed.Dataset.Units.All(u => u.Profile == null))
-            throw new InvalidDataException("This file contains only points. Download BSData or choose the original catalogue ZIP; a points-only cache cannot supply datasheets.");
+            throw new InvalidDataException("This file contains only points. Choose the original catalogue ZIP; a points-only cache cannot supply datasheets.");
         var candidate = pointsUpdate is { } release
             ? await workflow.PreparePublishedPointsAsync(release, pointsOrigin, cancellation)
             : await workflow.PrepareAsync(parsed.Dataset, layer, CompleteFaction.IsChecked == true,
@@ -340,7 +340,7 @@ public partial class ImportWindow : Window
         var rows = await Task.Run(() => candidate.Dataset.Units.SelectMany(u => (u.Options.Count > 0 ? u.Options : [new PointOption(0, 0)]).Select(o => new
         { u.Faction, Unit = u.Name, Category = u.DisplayCategory, Models = o.Models == 0 ? "—" : o.Models.ToString(), Copy = o.Models == 0 ? "—" : o.FromCopy.ToString(), Points = layer == ImportLayer.Profiles || o.Models == 0 ? "—" : o.Points.ToString(), Profile = u.Profile == null ? "—" : $"{u.Profile.Characteristics?.Count ?? u.Profile.Models?.Sum(m => m.Characteristics.Count) ?? 0} stats / {u.Profile.Weapons?.Count ?? 0} weapons\n{u.Profile.Abilities?.Count ?? 0} abilities" })).ToList(), cancellation);
         cancellation.ThrowIfCancellationRequested();
-        prepared = candidate; preview = candidate.Dataset;
+        prepared = candidate; preview = candidate.Dataset; CreditButton.Show(candidate.NeedsDatasheetCredit);
         try
         {
             var changes = prepared.Prices; var descriptions = prepared.Changes;
@@ -368,7 +368,7 @@ public partial class ImportWindow : Window
                 descriptions.AddRange(prepared.ReferenceChanges.Select(c => $"{c.Faction} / {c.Detachment} / {c.Name}: {c.Status}. {c.Message}"));
                 ChangesList.ItemsSource = descriptions.Select(d => new { Description = d });
             }
-            Warnings.Text = string.Join("\n", prepared.Warnings.Concat(impacted.Select(a => $"{a.Name}: {a.Before.Total} → {a.After.Total} / {a.Limit} pts{(a.After.Complete ? "" : " · incomplete")}{(a.After.Total > a.Limit ? " · OVER LIMIT" : "")}" )).Distinct());
+            Warnings.Text = string.Join("\n", prepared.Warnings.Concat((impacted.Count == 0 ? [] : ReviewGroups.Armies(prepared)).SelectMany(a => a.Lines.Prepend(a.Title))).Distinct());
             if (ReferenceEquals(incoming, includedSource) && prepared.ReferenceResolutions.Count > 0)
                 Summary.Text += $"\nThe included library supplies {prepared.ReferenceResolutions.Count} conflicting reference scopes. Review before applying.";
             Tabs.SelectedIndex = 1;

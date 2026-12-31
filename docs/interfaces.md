@@ -35,11 +35,55 @@ The only way to change the library: **read → prepare → apply**.
 | Step | Members |
 | --- | --- |
 | Read | `ReadDocumentAsync`, `ReadIncludedAsync`, `ReadIncludedStratagemsAsync`, `ReadPublishedPointsAsync`, `DownloadAsync`, `DownloadSourceLinkAsync`, `DownloadWahapediaStratagemsAsync` |
-| Prepare | `PrepareAsync`, `PreparePublishedPointsAsync`, `PrepareReferenceImportAsync`, `ResolveReferenceConflictsAsync`, `SetReferencePreferenceAsync` |
+| Prepare | `PrepareAsync`, `PreparePublishedPointsAsync`, `PrepareReferenceImportAsync`, `PrepareRestoreAsync`, `ResolveReferenceConflictsAsync`, `SetReferencePreferenceAsync` |
 | Apply | `ApplyAsync`, `ApplyReferenceImportAsync` |
 | Repair | `ScanPrices`, `PreviewRepairAsync`, `ApplyRepair` |
 
+`DownloadAsync` reads only the official 10th-edition points and rejects any other edition before it sends a request.
+
+`LibraryPreview.Summary` holds change counts by kind and the items that need a check.
+
 `LibraryPreview.CanApply` is false when nothing changed or a reference conflict is open. Apply fails if the library changed after the preview. Documents are limited to 128,000,000 bytes.
+
+`PrepareRestoreAsync(id, cancellation)` reviews a full replacement by a stored version. Take the ID from `IArmyRepository.LibraryVersions`. It throws `InvalidDataException` for an unknown or damaged version or one of another game or edition. See [Restore an earlier library version](data-and-storage.md#restore-an-earlier-library-version).
+
+### `LibrarySync`
+
+Checks the online sources for both frontends. It never writes the library.
+
+| Member | Result |
+| --- | --- |
+| `CheckAsync(progress, cancellation)` | `LibrarySyncResult(CheckedAt, Sources, Preview, Message)`. `Preview` is null when there is nothing to apply; otherwise pass it to `LibraryWorkflow.ApplyAsync`. |
+| `LastCheck()` | The last finished check without its preview, or null when there is none or the saved status is unreadable. |
+
+`Sources` holds one `SyncSourceStatus(Id, Name, State, Installed, Available, Detail)` for `grimlist-data` and one for `wahapedia-stratagems`. When the library or the package has approved errata, a third one, `official-pages`, reports the [official wording](data-and-storage.md#official-wording); its `Installed` is always empty. `State` is one of:
+
+- `UpToDate`, `Changes`: the source was checked.
+- `Failed`: the source could not be read, or its changes were left out. In the second case `Available` names the revision that was read.
+- `IncludedCopy`: the online file could not be reached and the copy in the app was compared. The preview can still hold its changes.
+- `NotApplicable`: nothing was checked.
+
+The included copy is compared only when it is newer than the installed GrimList data revision, or when none is installed.
+
+### GrimList data package
+
+`grimlist-data-11e.json` is the file behind the `grimlist-data` source. Read by `DataPackageRelease`, applied by `DataPackageUpdate.Compose`, `ComposeErrata` and `ComposeChecklist`.
+
+| Property | Value |
+| --- | --- |
+| Address | `https://github.com/es0p0sjr/GrimList/releases/download/data-points/grimlist-data-11e.json` |
+| Envelope | `{"FormatVersion":2,"Sha256":"...","Data":{...}}`. The hash covers the raw `Data` text. |
+| Revision | `grimlist-data-11e-YYYY.MM.DD.N` in `Data.ReleaseId` |
+| Sections | `Units`, `Detachments`, `Enhancements`, `Review`, `Warnings`, and optionally `Errata`, the [errata checklist](data-and-storage.md#official-errata-checklist), and `Corrections`, the [approved errata](data-and-storage.md#official-errata), in which unknown fields are refused. A separate units package also has [`Datasheets`](data-and-storage.md#datasheets-from-a-units-package), in which unknown fields are refused. Other unknown sections are ignored. |
+| Limits | 16 MiB, 15 seconds, 4 requests including redirects |
+| Redirects | HTTPS to `release-assets.githubusercontent.com` or `objects.githubusercontent.com` only |
+| Sources | Every row must name an HTTPS page on `mfm.warhammer-community.com` or `40k-rules.warhammer-community.com` |
+
+The included copy is used when the address cannot be reached, answers 403, 404, 429 or a server error, or holds an older revision. A wrong hash, another host, an invalid row, or the same revision with other content than the included copy is an error and never falls back.
+
+**Choose local source** and **Download from URL** under **Advanced** accept the same file. The import layer and faction options do not apply to it.
+
+`mfm-points.json` (format 1, at most 2 MiB) follows the same rules through `PublishedPointsRelease` and holds unit prices only. On Windows it stays available as the points package under **Advanced**. `ReleasePackage` holds the shared rules.
 
 `ArmyWorkspace` bundles a repository, session and workflow for a frontend.
 
@@ -62,6 +106,9 @@ Rules for implementers:
 
 - `PickedDocument` is a stream. Never assume a file path; Android supplies content URIs.
 - A repository that returns a non-null `LoadedLibrary.Revision` must check it inside the transaction that publishes the new library.
+- `LoadSyncStatus` and `SaveSyncStatus` keep the last sync check as JSON. Saving must not change the library revision. The defaults store nothing.
+- `LibraryVersions(limit)` returns `StoredLibraryVersion(Id, Name, Version, ImportedAt)` for earlier versions with a snapshot, newest first, without the active one. It must not read whole snapshots. The default is an empty list.
+- `LoadLibraryVersion(id)` returns null for an unknown ID or a version without a snapshot, and throws `InvalidDataException` for a damaged one. The default returns null.
 - `ApplyPreparedImport` runs its callback inside the transaction. If the callback throws, the import rolls back.
 
 ## Desktop arguments
@@ -102,12 +149,16 @@ All calls are user-triggered.
 
 | Host | Purpose |
 | --- | --- |
-| `github.com`, `api.github.com`, `codeload.github.com` | BSData catalogues, the MFM mirror, and the `data-points` release asset of this project |
-| `wahapedia.ru` | Reference rules and the stratagem export |
-| Warhammer Community MFM pages | Official points |
+| `github.com` and its release asset hosts | The `data-points` release assets of this project: `grimlist-data-11e.json` and `mfm-points.json` |
+| Any HTTPS host | A supported file whose URL the user enters under **Advanced** |
+| `wahapedia.ru` | The 11th-edition Stratagem export |
+| `40k-rules.warhammer-community.com` | The updates pages whose [official wording](data-and-storage.md#official-updates-pages) approved errata still need, only during **Sync data** |
+| Warhammer Community MFM pages | Official 10th-edition points |
 | `yellowscribe.link` | Roster upload, only on the user's explicit request |
 
-TODO: confirm that the `data-points` release asset is published. Without it, **Update data** falls back to the included package.
+Links such as the 40kdc-data credit (`https://40kdc.alpacasoft.dev`) only open the browser; the app itself sends nothing there.
+
+`grimlist-data-11e.json` was not published when this was last checked (2026-12-30). Until it is, **Sync data** uses the included copy.
 
 ## Data CLI
 
@@ -156,7 +207,7 @@ dotnet run --project tools/GrimList.Data/GrimList.Data.csproj -- <command> <argu
 
 | Command |
 | --- |
-| `import-bsdata-all <data-dir> <edition> [repository.zip]` |
+| `import-bsdata-all <data-dir> <edition> <repository.zip>` (the ZIP is required; without it the command stops before opening the library) |
 | `import-rules <data-dir> <rules.json>` |
 | `migrate-detachment-dispositions <data-dir>` |
 | `repair-loadout-limits <data-dir> <catalogue.json>` |

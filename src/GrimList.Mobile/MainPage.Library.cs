@@ -11,24 +11,27 @@ public sealed partial class MainPage
     private bool completeFaction;
     private string importEdition = "";
     private bool officialProvider;
-    private bool legacyCommunityProvider;
     private string libraryDownloadUrl = "";
 
-    private void RenderLibrarySettings()
+    private void RenderAdvanced()
     {
         var body = new VerticalStackLayout { Spacing = 14, Padding = 18 };
         if (Session.Dataset is { } data)
             body.Add(Ui.Text($"{data.Source.Name}\nEdition {data.Source.Edition} · {Session.LibraryUnitCount:N0} units\n{data.Source.Date}\nRevision {data.Source.Version}", 13, colour: Ui.Muted));
         else body.Add(Ui.Text("No library imported yet."));
         var provider = Ui.Picker("Source provider", "source-provider");
-        provider.ItemsSource = new[] { "Included GrimList library (offline)", "MFM points only", "BSData + MFM (legacy online)" }; provider.SelectedIndex = officialProvider ? 1 : legacyCommunityProvider ? 2 : 0;
-        provider.SelectedIndexChanged += (_, _) => { officialProvider = provider.SelectedIndex == 1; legacyCommunityProvider = provider.SelectedIndex == 2; };
+        provider.ItemsSource = new[] { "Included GrimList library (offline)", "Official points (10th edition)" }; provider.SelectedIndex = officialProvider ? 1 : 0;
         body.Add(provider);
-        body.Add(Ui.Text("Use the included offline GrimList library or import custom data, then review and apply. Online BSData sources may be unavailable.", 14, colour: Ui.Muted));
-        body.Add(Ui.Text("Complete BSData downloads mark superseded detachments obsolete when applied. Saved armies are kept for review. Points-only updates do not retire detachments.", 12, colour: Ui.Muted));
+        body.Add(Ui.Text("Use the included offline GrimList library or import custom data, then review and apply. For BSData, choose a repository ZIP or catalogue saved on this device.", 14, colour: Ui.Muted));
+        body.Add(Ui.Text("Saved armies are kept for review. Points-only updates do not retire detachments.", 12, colour: Ui.Muted));
         var edition = Ui.Picker("Edition", "import-edition"); edition.ItemsSource = new[] { "10th edition", "11th edition" };
         edition.SelectedIndex = (importEdition.Length > 0 ? importEdition : Edition) == "10" ? 0 : 1;
         edition.SelectedIndexChanged += (_, _) => importEdition = edition.SelectedIndex == 0 ? "10" : "11";
+        provider.SelectedIndexChanged += (_, _) =>
+        {
+            officialProvider = provider.SelectedIndex == 1;
+            if (officialProvider) edition.SelectedIndex = 0;
+        };
         body.Add(edition);
         var layer = Ui.Picker("Import layer", "import-layer"); layer.ItemsSource = new[] { "Points only", "Datasheets only", "Points + datasheets" };
         layer.SelectedIndex = (int)importLayer; layer.SelectedIndexChanged += (_, _) => { if (layer.SelectedIndex >= 0) importLayer = (ImportLayer)layer.SelectedIndex; };
@@ -38,7 +41,7 @@ public sealed partial class MainPage
         body.Add(Ui.Text("Leave complete faction points off for partial updates. Points imports preserve profiles; datasheet imports preserve prices.", 12, colour: Ui.Muted));
         string SelectedEdition() => edition.SelectedIndex == 0 ? "10" : "11";
         body.Add(ReferencePreferencePicker());
-        body.Add(Action("Load selected source", () => DownloadLibrary(SelectedEdition(), officialProvider ? ImportLayer.Points : importLayer, !officialProvider, !officialProvider && !legacyCommunityProvider), "download-data"));
+        body.Add(Action("Load selected source", () => DownloadLibrary(SelectedEdition(), officialProvider ? ImportLayer.Points : importLayer, !officialProvider), "download-data"));
         var link = Ui.Entry("HTTPS source URL", libraryDownloadUrl, "library-download-url");
         link.Keyboard = Keyboard.Url;
         link.TextChanged += (_, e) => libraryDownloadUrl = e.NewTextValue ?? "";
@@ -58,7 +61,7 @@ public sealed partial class MainPage
         body.Add(Ui.Text("PDF text import requires Android 15+. Review extracted points before applying. JSON/text imports also work on older devices.", 12, colour: Ui.Muted));
         body.Add(ManualSource(SelectedEdition));
         body.Add(RepairPrices());
-        SetPage(Heading("Manage data"), Ui.Scroll(body));
+        SetPage(Heading("Advanced"), Ui.Scroll(body));
     }
     private async Task Import(string edition, ImportLayer layer)
     {
@@ -109,7 +112,7 @@ public sealed partial class MainPage
         }
         finally { importCancellation = null; cancelImport.IsVisible = false; }
     }
-    private async Task DownloadLibrary(string edition, ImportLayer layer, bool community = true, bool included = true)
+    private async Task DownloadLibrary(string edition, ImportLayer layer, bool included)
     {
         // All-faction parsing on a phone can exceed ten minutes. Only the user
         // cancels the whole operation; acquisition clients bound network requests.
@@ -124,7 +127,7 @@ public sealed partial class MainPage
                 await PreviewImport(bundled.Dataset, layer, bundled.Warnings, cancellation.Token);
                 return;
             }
-            var downloaded = await workspace!.Library.DownloadAsync(community, edition, null,
+            var downloaded = await workspace!.Library.DownloadAsync(edition, null,
                 new Progress<string>(s => activityText.Text = s), cancellation.Token);
             await PreviewImport(downloaded.Dataset, layer, downloaded.Warnings, cancellation.Token);
         }
@@ -134,28 +137,6 @@ public sealed partial class MainPage
         }
         finally { importCancellation = null; cancelImport.IsVisible = false; }
     }
-    private async Task UpdatePublishedPoints()
-    {
-        if (Edition == "10")
-        {
-            completeFaction = false;
-            await DownloadLibrary(Edition, ImportLayer.Combined, included: false);
-            return;
-        }
-        using var cancellation = new CancellationTokenSource();
-        importCancellation = cancellation; cancelImport.IsVisible = true;
-        try
-        {
-            activityText.Text = "Checking the GrimList points update…";
-            var (release, origin) = await LibraryWorkflow.ReadPublishedPointsAsync(
-                new Progress<string>(message => activityText.Text = message), cancellation.Token);
-            activityText.Text = "Matching points to your installed library…";
-            var preview = await workspace!.Library.PreparePublishedPointsAsync(release, origin, cancellation.Token);
-            await ShowImportReview(preview, cancellation.Token);
-        }
-        finally { importCancellation = null; cancelImport.IsVisible = false; }
-    }
-
     private async Task PreviewImport(Dataset data, ImportLayer layer, IEnumerable<string> warnings, CancellationToken cancellation)
     {
         activityText.Text = "Preparing import preview…";
@@ -200,7 +181,7 @@ public sealed partial class MainPage
         body.Add(Ui.Fold("Reference changes and matching", () => ReviewList(preview.ReferenceChanges.OrderBy(c => c.Status == "Conflict" ? 0 : 1).Select(c =>
             $"{c.Faction} / {c.Detachment} / {c.Name}: {c.Status}\n{c.Message}")), Ui.Surface));
         body.Add(Ui.Fold($"Warnings · {preview.Warnings.Count}", () => ReviewList(preview.Warnings), Ui.Surface));
-        body.Add(Ui.Fold($"Saved armies · {preview.Armies.Count}", () => ReviewList(preview.Armies.Select(a => $"{a.Name}: {a.Before.Total} → {a.After.Total} / {a.Limit} points\n{string.Join("\n", a.After.Issues)}")), Ui.Surface));
+        body.Add(Ui.Fold($"Saved armies · {preview.Armies.Count}", () => ReviewList(preview.Armies.Zip(ReviewGroups.Armies(preview), (a, g) => string.Join("\n", [g.Title, .. g.Lines, .. a.After.Issues]))), Ui.Surface));
         var apply = Action("Apply update", async () =>
         {
             activityText.Text = "Saving update · Saving points, datasheets and rules…";
@@ -216,6 +197,6 @@ public sealed partial class MainPage
         if (!preview.HasApplicableChanges) body.Add(Ui.Text("The installed library has no applicable changes from this update.", 14, colour: Ui.Muted));
         else if (!preview.CanApply) body.Add(Ui.Text("Resolve the reference conflicts at the top of this review to enable Apply update.", 14, colour: Ui.Muted));
         body.Add(Action("Cancel", Back, "cancel-library-preview", Ui.Surface));
-        SetPage(Heading("Review import"), Ui.Scroll(body));
+        SetPage(Heading("Review import"), Ui.Scroll(body), preview.NeedsDatasheetCredit ? Credit() : null);
     }
 }

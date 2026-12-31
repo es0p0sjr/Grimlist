@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GrimList.Core;
 using GrimList.Platform;
 
@@ -88,12 +89,13 @@ public sealed class ArmyStore : IArmyRepository
             .FirstOrDefault()?[0], out var installed) && installed >= revision;
     }
 
-    public void InstallPackagedLibrary(Dataset data, int revision, string releaseId, string sha256)
+    /// <param name="errataEvidence">See <see cref="OfficialErrata.Reapply"/>.</param>
+    public void InstallPackagedLibrary(Dataset data, int revision, string releaseId, string sha256, Func<Dataset, Dataset>? errataEvidence = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(revision);
         ArgumentException.ThrowIfNullOrEmpty(releaseId);
         ArgumentException.ThrowIfNullOrEmpty(sha256);
-        ApplyImport(data, null, null, packaged: (revision, releaseId, sha256));
+        ApplyImport(data, null, null, packaged: (revision, releaseId, sha256, errataEvidence));
     }
 
     public void VerifyBootstrap(int expectedUnits)
@@ -159,6 +161,26 @@ public sealed class ArmyStore : IArmyRepository
         }
     }
     public string? LibraryRevision() { lock (sync) return ReadLibraryRevision(); }
+    public IReadOnlyList<StoredLibraryVersion> LibraryVersions(int limit)
+    {
+        // SQLite reads a negative limit as "no limit".
+        if (limit <= 0) return [];
+        lock (sync) return db.Run("SELECT s.id,s.name,s.version,s.imported FROM sources s JOIN dataset_snapshots d ON d.source_id=s.id WHERE s.id IS NOT (SELECT value FROM settings WHERE key='active_source') ORDER BY s.imported DESC,s.rowid DESC LIMIT ?", limit)
+            .Select(r => new StoredLibraryVersion(r[0]!, r[1]!, r[2]!, r[3]!)).ToList();
+    }
+    public Dataset? LoadLibraryVersion(string id)
+    {
+        lock (sync)
+        {
+            Dataset? data = null;
+            try { db.Transaction(() => data = DatasetStorage.Read(db, id)); }
+            catch (Exception error) when (error is InvalidDataException or JsonException or EndOfStreamException)
+            { throw new InvalidDataException("This stored library version is damaged and cannot be restored.", error); }
+            if (data == null) return null;
+            if (data.Source == null || data.Units == null) throw new InvalidDataException("This stored library version is damaged and cannot be restored.");
+            return ReferenceData.Normalize(data);
+        }
+    }
     public bool HasLibraryCheck(string name, string version, string? revision)
     {
         if (revision == null) return false;
@@ -182,7 +204,7 @@ public sealed class ArmyStore : IArmyRepository
     public void ApplyPreparedImport(Dataset data, string? expectedSnapshot, string? expectedRevision, Action<LoadedLibrary> prepare)
         => ApplyImport(data, expectedSnapshot, expectedRevision, prepare);
     private void ApplyImport(Dataset data, string? expectedSnapshot, string? expectedRevision, Action<LoadedLibrary>? prepare = null,
-        (int Revision, string ReleaseId, string Sha256)? packaged = null)
+        (int Revision, string ReleaseId, string Sha256, Func<Dataset, Dataset>? ErrataEvidence)? packaged = null)
     {
         lock (sync)
         {
@@ -193,7 +215,11 @@ public sealed class ArmyStore : IArmyRepository
             var applied = false;
             db.Transaction(() =>
             {
-                if (packaged is { } release && HasPackagedLibrary(release.Revision)) return;
+                if (packaged is { } release)
+                {
+                    if (HasPackagedLibrary(release.Revision)) return;
+                    data = KeepOfficialData(data, release.ErrataEvidence);
+                }
                 if (expectedRevision != null && expectedRevision != ReadLibraryRevision())
                     throw new InvalidDataException("The library changed since preview. Preview again before applying.");
                 if (expectedSnapshot != null && expectedSnapshot != DataJson.Write(ReadDataset()))
@@ -223,7 +249,10 @@ public sealed class ArmyStore : IArmyRepository
                             .Select(alias => new object?[] { unit.Key, unit.Name, alias, data.Game })));
                     db.RunBatch("UPDATE entries SET name=? WHERE unit_key=? AND army_id IN (SELECT id FROM armies WHERE game=?)",
                         data.Units.Select(unit => new object?[] { unit.Name, unit.Key, data.Game }));
-                    foreach (var army in LoadArmies())
+                    // A restored older library can lack the warlord's unit. Keep that choice, so
+                    // returning to the newer library brings it back.
+                    foreach (var army in LoadArmies().Where(a => a.Entries.FirstOrDefault(e => e.Id == a.WarlordEntryId) is not { } warlord
+                        || data.FindUnit(warlord.UnitKey) != null))
                         db.Run("UPDATE armies SET warlord_entry_id=? WHERE id=?", WarlordRules.Normalize(army, data).WarlordEntryId, army.Id);
                 }
                 db.Run($"PRAGMA user_version={SchemaVersion}");
@@ -236,6 +265,24 @@ public sealed class ArmyStore : IArmyRepository
                 foreach (var key in new[] { unit.Key, unit.NameKey }.Concat(unit.Aliases ?? [])) identities.TryAdd(key, (unit.Key, unit.Name));
             unitIdentities = identities;
         }
+    }
+    // A new packaged catalogue replaces the library, but not the official costs, checklist and errata stored since.
+    private Dataset KeepOfficialData(Dataset packaged, Func<Dataset, Dataset>? evidence)
+    {
+        Dataset? installed; ErrataLayer? errata;
+        // A damaged library must not block its own replacement.
+        try
+        {
+            installed = ReadDataset(); errata = installed?.Errata;
+            if (errata != null) { OfficialErrata.Validate(errata); installed = OfficialErrata.Remove(installed!); }
+        }
+        catch (Exception) { return packaged; }
+        var kept = OfficialChanges.Preserve(installed, OfficialCosts.Preserve(installed, DatasheetUpdate.KeepAdded(installed, packaged)));
+        if (installed == null || installed.Game != packaged.Game || installed.Source.Edition != packaged.Source.Edition) errata = null;
+        if (errata == null && ReferenceEquals(kept, packaged)) return packaged;
+        kept = ReferenceData.Normalize(kept);
+        if (errata != null) kept = OfficialErrata.Reapply(kept, errata, evidence);
+        kept.Validate(); return kept;
     }
     public void Save(ArmyList army, EditorContext? context = null)
     {
@@ -272,6 +319,8 @@ public sealed class ArmyStore : IArmyRepository
     public EditorContext LoadContext() { lock (sync) { return db.Run("SELECT value FROM settings WHERE key='editor_context'").FirstOrDefault()?[0] is string json
         ? DataJson.Read<EditorContext>(json) : new(); } }
     public void SaveContext(EditorContext context) { lock (sync) { db.Run("INSERT OR REPLACE INTO settings VALUES('editor_context',?)", DataJson.Write(context)); } }
+    public string? LoadSyncStatus() { lock (sync) return db.Run("SELECT value FROM settings WHERE key='library_sync_status'").FirstOrDefault()?[0]; }
+    public void SaveSyncStatus(string json) { lock (sync) db.Run("INSERT OR REPLACE INTO settings VALUES('library_sync_status',?)", json); }
     public void Dispose() { lock (sync) { db.Dispose(); } }
     private record UnitDetail(string Key, string Category, UnitProfile? Profile);
     private record SourceDetails(List<UnitDetail> Units, List<ReferenceCard> Cards);

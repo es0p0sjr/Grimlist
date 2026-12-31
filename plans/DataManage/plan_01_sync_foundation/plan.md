@@ -82,17 +82,17 @@ Size exceptions: step 07 edits more than eight files, because one dead route has
 
 ## Acceptance checklist
 
-- [ ] One press on either platform checks both sources, with at most one review and one Apply.
-- [ ] A failed, cancelled or offline sync, a failed Apply, and a stale review leave the library unchanged.
-- [ ] One failing source is shown, and the other stays applicable.
-- [ ] Nothing changed shows "Everything is up to date" without Apply.
-- [ ] The review shows counts by type, army totals before and after, and items to check.
-- [ ] A detachment with no Stratagem scope receives its Stratagems from an already installed export revision.
-- [ ] One ambiguous or missing detachment does not block the others.
-- [ ] Restore returns to an earlier version through review and Apply, and armies are kept.
-- [ ] Main screens show no provider, layer, version, date or source field; those tools are under Advanced.
-- [ ] No button, link or download uses the removed BSData repositories; local BSData import works.
-- [ ] Desktop and Android builds and the full regression pass, apart from Known failures.
+- [x] One press on either platform checks both sources, with at most one review and one Apply.
+- [x] A failed, cancelled or offline sync, a failed Apply, and a stale review leave the library unchanged.
+- [x] One failing source is shown, and the other stays applicable.
+- [x] Nothing changed shows "Everything is up to date" without Apply.
+- [x] The review shows counts by type, army totals before and after, and items to check.
+- [x] A detachment with no Stratagem scope receives its Stratagems from an already installed export revision.
+- [x] One ambiguous or missing detachment does not block the others.
+- [x] Restore returns to an earlier version through review and Apply, and armies are kept.
+- [x] Main screens show no provider, layer, version, date or source field; those tools are under Advanced.
+- [x] No button, link or download uses the removed BSData repositories; local BSData import works.
+- [x] Desktop and Android builds and the full regression pass, apart from Known failures.
 
 ## Test strategy
 

@@ -26,10 +26,17 @@ public static class DatasetMerge
         IReadOnlyDictionary<string, ReferenceConflictResolution>? referenceResolutions = null,
         ReferenceConflictResolution? referencePreference = null)
     {
+        // Sources are compared with what earlier sources delivered. The installed errata are written again at the end;
+        // those of a file only fill a library that has none, and never through a points import.
+        var installed = current;
+        if (incoming.Errata != null) OfficialErrata.Validate(incoming);
+        var errata = current?.Errata ?? (layer == ImportLayer.Points ? null : incoming.Errata);
+        if (current != null) current = OfficialErrata.Remove(current);
+        if (incoming.Errata != null) incoming = OfficialErrata.Remove(incoming);
         var originalIncoming = incoming;
         if (current != null) current = ReferenceData.Normalize(current);
         incoming = ReferenceData.Normalize(incoming);
-        if (current != null) incoming = SpaceMarineStratagems.PreserveOverrides(incoming, current);
+        if (current != null) incoming = BundledEntries.PreserveOverrides(SpaceMarineStratagems.PreserveOverrides(incoming, current), current);
         // A valid reference-only document can become empty after all its legacy
         // cards are retired. Treat that as a no-op, not a broken import or a
         // reason to put superseded cards back into the current library.
@@ -40,7 +47,7 @@ public static class DatasetMerge
             CheckEdition(current.Source, incoming.Source, "Reference rules");
             if (current.Game != incoming.Game) throw new InvalidDataException("This library belongs to a different game. Use a separate data directory.");
             if (layer == ImportLayer.Points) throw new InvalidDataException("Reference rules require Datasheets only or Points + datasheets.");
-            return new(current, ["All supplied references have been superseded; the current library was retained."]);
+            return new(ReferenceData.Normalize(installed!), ["All supplied references have been superseded; the current library was retained."]);
         }
         incoming.Validate();
         var rulesPacks = RulesPacks.Register(current, incoming, layer);
@@ -137,7 +144,9 @@ public static class DatasetMerge
                 RequiredDetachments = layer == ImportLayer.Points ? previous?.RequiredDetachments : next.RequiredDetachments ?? previous?.RequiredDetachments,
                 Category = layer == ImportLayer.Points ? previous?.Category ?? "Units" : next.Category,
                 MaxCopies = layer == ImportLayer.Points ? previous?.MaxCopies : next.MaxCopies ?? previous?.MaxCopies,
-                PointsSource = pointsSource, ProfileSource = profileSource
+                PointsSource = pointsSource, ProfileSource = profileSource,
+                // An imported datasheet is an explicit choice and replaces package values. The next sync offers them again.
+                StatsSource = changesProfile ? next.StatsSource : previous?.StatsSource
             };
             if (changesPoints) units[id] = MfmPoints.Preserve(previous, units[id], source, warnings);
             Index(units[id]);
@@ -195,10 +204,16 @@ public static class DatasetMerge
         }
         result = RulesPacks.Apply(result, rulesPacks, warnings);
         result = DetachmentLifecycle.Reconcile(current, originalIncoming, result, layer, warnings);
-        result = DetachmentCatalogue.Apply(result);
+        // Before any normalization: it compares costs to judge duplicates and stale references.
+        var official = OfficialCosts.Preserve(current, result);
+        if (OfficialCosts.CountKept(result, official) is > 0 and var kept)
+            warnings.Add($"Kept {kept:N0} stored official detachment and enhancement costs that differ from this import.");
+        // Only a newer data package replaces the checklist. A library without one takes the list of a full import.
+        result = DetachmentCatalogue.Apply(OfficialChanges.Preserve(current, layer == ImportLayer.Points ? official
+            : official with { OfficialChanges = incoming.OfficialChanges }));
         result = SpaceMarineArmyRule.Apply(result);
         result = SpaceMarineStratagems.Apply(result);
-        result = ReferenceData.Normalize(result);
+        result = OfficialErrata.Reapply(ReferenceData.Normalize(result), errata);
         result.Validate();
         return new(result, warnings) { ReferenceChanges = referenceChanges, ReferenceConflicts = referenceConflicts, ReferenceResolutions = appliedChoices };
     }

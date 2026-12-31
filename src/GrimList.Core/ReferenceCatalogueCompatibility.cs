@@ -5,7 +5,9 @@ namespace GrimList.Core;
 public static class ReferenceCatalogueCompatibility
 {
     public const string LegacyReviewReason = "Catalogue rules changed since these references were verified. Refresh stratagem references.";
-    public const string ReviewReason = "Previous references are not verified for this detachment's current rules. Use Update data to check for replacements.";
+    // Saved in libraries before the button was renamed; recovery must still recognize it.
+    public const string EarlierReviewReason = "Previous references are not verified for this detachment's current rules. Use Update data to check for replacements.";
+    public const string ReviewReason = "Previous references are not verified for this detachment's current rules. Use Sync data to check for replacements.";
     private static readonly System.Text.Json.JsonSerializerOptions StableJson = new();
     public static string Shape(Dataset data, string faction) => "shape:" + ReferenceModel.Hash(DataJson.Write(
         (data.Detachments ?? []).Where(d => ReferenceModel.Key(d.Faction) == ReferenceModel.Key(faction))

@@ -72,16 +72,16 @@ The gate is folded into step 05, because it would only repeat the same integrati
 
 ## Acceptance checklist
 
-- [ ] One 40kdc version is pinned by commit and hash, with a comparison against official values.
-- [ ] Existing armies keep their units and IDs, and no entry becomes unresolved.
-- [ ] Every changed army total has a stated cause.
-- [ ] Provisional and Combat Patrol units are left out and reported.
-- [ ] The 19 official datasheets, equipment prices, options and attachments are kept, and differences are listed.
-- [ ] The credit and link are visible on both platforms when 40kdc data is used.
-- [ ] The units package is not embedded or published, and the licence blocker is recorded.
-- [ ] One real sync per platform is recorded, with disposable data.
-- [ ] Documents match the code.
-- [ ] The final audit decided every program acceptance item.
+- [x] One 40kdc version is pinned by commit and hash, with a comparison against official values. Evidence: step 01.
+- [x] Existing armies keep their units and IDs, and no entry becomes unresolved. Evidence: step 05: `open.log`, `import.log`, `kept.log`.
+- [x] Every changed army total has a stated cause. Evidence: step 05: the package changed no total of the 12 armies; `open.log` for the two totals that the included catalogue changes; harness check of the causes.
+- [x] Provisional and Combat Patrol units are left out and reported. Evidence: step 02: `differences.md`, 20 provisional and 106 Combat Patrol units left out.
+- [x] The 19 official datasheets, equipment prices, options and attachments are kept, and differences are listed. Evidence: step 05: `kept.log`; step 02: `differences.md`.
+- [x] The credit and link are visible on both platforms when 40kdc data is used. Evidence: step 04 captures.
+- [x] The units package is not embedded or published, and the licence blocker is recorded. Evidence: step 05; `program_state.md`, Global handoff.
+- [x] One real sync per platform is recorded, with disposable data. Evidence: step 05: `windows-live.log`, `android/run1.txt` to `run3.txt`.
+- [x] Documents match the code. Evidence: step 06: label and claim list in `state.md`.
+- [x] The final audit decided every program acceptance item. Evidence: step 07; `plans/DataManage/program.md`, section 7.
 
 ## Test strategy
 

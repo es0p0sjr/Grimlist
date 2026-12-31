@@ -31,11 +31,16 @@ public static class ReferenceRevisionRecovery
             var proof = baselines.SingleOrDefault(b => b.CoverageKey == ReferenceCatalogueBaseline.Key(c) && b.ReferenceHash == hash);
             if (proof == null || !(bundled.Detachments ?? []).Any(d => d.Faction == c.Faction && d.Name == c.Detachment && d.Source?.ContentHash == proof.CatalogueHash)) return c;
             var next = c with { CatalogueFingerprint = proof.Fingerprint };
+            // The proof was made with the catalogue cost. A stored official cost is not a rules change.
+            if ((current.Detachments ?? []).Any(d => d.CostSource != null && d.Faction == c.Faction && d.Name == c.Detachment)
+                && !ReferenceCatalogueCompatibility.Changed(next, WithCatalogueCost(current, bundled, c)))
+                next = c with { CatalogueFingerprint = ReferenceCatalogueCompatibility.Fingerprint(current, c.Faction, c.Detachment) };
             if (ReferenceCatalogueCompatibility.Changed(next, current)) return next;
             // Undo only our old faction-wide quarantine of unchanged, source-proven
             // cards. Real matching failures, manual content and tombstones survive.
             if (c.CatalogueFingerprint?.StartsWith("shape:", StringComparison.Ordinal) == true
-                && c.ReviewReason is ReferenceCatalogueCompatibility.LegacyReviewReason or ReferenceCatalogueCompatibility.ReviewReason)
+                && c.ReviewReason is ReferenceCatalogueCompatibility.LegacyReviewReason or ReferenceCatalogueCompatibility.EarlierReviewReason
+                    or ReferenceCatalogueCompatibility.ReviewReason)
             {
                 foreach (var card in installed.Where(card => card.Details!.Match is not ("Unresolved" or "Ambiguous"))) repaired.Add(card.Details!.Id);
                 var complete = installed.Count == supplied.Count && installed.All(card => repaired.Contains(card.Details!.Id));
@@ -49,4 +54,11 @@ public static class ReferenceRevisionRecovery
             && c.Details.Status is "Unresolved" or "Stale" ? c with { Details = c.Details with { Status = "Active" } } : c).ToList() };
         return ReferenceCatalogueCompatibility.Apply(next);
     }
+
+    private static Dataset WithCatalogueCost(Dataset current, Dataset bundled, ReferenceCoverage scope) => current with
+    {
+        Detachments = current.Detachments!.Select(d => d.CostSource != null && d.Faction == scope.Faction && d.Name == scope.Detachment
+            && (bundled.Detachments ?? []).FirstOrDefault(b => b.Faction == d.Faction && b.Name == d.Name) is { } catalogue
+            ? d with { Cost = catalogue.Cost, Disposition = catalogue.Disposition, Dispositions = catalogue.Dispositions } : d).ToList()
+    };
 }

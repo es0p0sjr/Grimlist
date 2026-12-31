@@ -36,6 +36,9 @@ public static class EffectiveDatasheetDisplay
             Add(model.Name, source?.Models?.FirstOrDefault(m => m.Name == model.Name)?.Characteristics ?? source?.Characteristics, model.Characteristics);
         return result;
     }
+    /// <summary>One line for each model with keywords that the rest of the unit does not have.</summary>
+    public static List<string> ModelKeywords(UnitProfile? profile) => (profile?.Models ?? []).Where(m => m.Keywords is { Count: > 0 })
+        .Select(m => $"{m.Name}: {string.Join(", ", m.Keywords!)}").ToList();
     public static bool Changed(string? original, string effective) => (original ?? "—").Trim() != effective.Trim();
     public static List<EffectiveCharacteristic> Characteristics(Dictionary<string, string>? source, Dictionary<string, string>? effective)
         => DatasheetStats.Standard(effective).Select(p => new EffectiveCharacteristic(p.Key, p.Value,

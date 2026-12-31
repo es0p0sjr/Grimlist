@@ -21,7 +21,7 @@ Data stays on the device: there is no server, account, telemetry or background s
 
 Run from the repository root in PowerShell.
 
-TODO: confirm. None of these was executed when this guide was written (2026-12-29); paths, parameters and flags were checked against the scripts and source only.
+On 2026-12-29 the solution build, the Android build and focused checks of this form ran successfully. TODO: confirm the others; they were only checked against scripts and source. One full regression takes more than 10 minutes and has one known failure; see [docs/testing.md](docs/testing.md#known-failures).
 
 ```powershell
 # Install: Desktop needs only the .NET 10 SDK (build restores). Android also needs this workload:
@@ -54,10 +54,10 @@ python -B -m unittest tools.reference_acquisition.test_acquisition
 
 ## 4. Architecture Summary
 
-Two thin frontends call one shared application layer, which owns the editing session and the import workflow. Core holds all game logic and has no UI or SQLite dependency. Persistence owns the schema behind an injected SQLite connection. Edits flow frontend → `ArmySession` → Core validation → `ArmyStore`; library updates flow source → parse → preview → apply in one transaction.
+Two thin frontends call one shared application layer, which owns the editing session and the import workflow. Core holds all game logic and has no UI or SQLite dependency. Persistence owns the schema behind an injected SQLite connection. Edits flow frontend → `ArmySession` → Core validation → `ArmyStore`; library updates flow source → parse → preview → apply in one transaction. **Sync data** is the main update path on both platforms: `LibrarySync` checks the GrimList data package and the Wahapedia Stratagem export, reads the official pages that approved errata still need, and returns at most one review.
 
 - `src/GrimList.Core`: models, pricing, rules, BSData/MFM parsing, export text. See [docs/architecture.md](docs/architecture.md).
-- `src/GrimList.Application`: `ArmySession`, `LibraryWorkflow`, packaged catalogue, recovery, battle records and exchange. See [docs/architecture.md](docs/architecture.md).
+- `src/GrimList.Application`: `ArmySession`, `LibraryWorkflow`, `LibrarySync`, packaged catalogue, recovery, battle records and exchange. See [docs/architecture.md](docs/architecture.md).
 - `src/GrimList.Platform`: contracts for storage, paths, files, clipboard, sharing and PDF. See [docs/interfaces.md](docs/interfaces.md).
 - `src/GrimList.Persistence`: `ArmyStore`, SQLite schema and snapshot formats. See [docs/data-model.md](docs/data-model.md).
 - `src/GrimList.Platform.Windows`: Windows SQLite, paths and PDF text adapters. See [docs/interfaces.md](docs/interfaces.md).
@@ -71,11 +71,12 @@ Two thin frontends call one shared application layer, which owns the editing ses
 - Put game rules, pricing and source parsing in Core. Never fix a rule separately in one frontend.
 - Change rosters through `ArmySession` and persist through `ArmyStore`. Never edit a live SQLite file directly.
 - Route every library change through `LibraryWorkflow` preview, then apply.
+- Merge, repair or replace library data only without the official errata, and write them again: `OfficialErrata.Keep` or `Reapply`.
 - Preserve army IDs, entry IDs, unit IDs/aliases, per-item source provenance and undo/redo behavior.
 - Treat a null price as unknown, never as zero. Check `ArmyResult.Complete` and `ArmyResult.Validated`; `Total` alone proves nothing.
 - When changing a rule, update both its selection guard and the whole-army validation path.
 - Leave unsupported source conditions unresolved with a warning. Never guess rules, prices, URLs or coverage.
-- Reuse the shared helpers `RosterOrder.ByNameThenSize`, `UnitSearch.Matches` and `EnhancementPresentation` in both frontends.
+- Reuse the shared helpers `RosterOrder.ByNameThenSize`, `UnitSearch.Matches`, `EnhancementPresentation`, `OfficialNotices`, `ReviewGroups` and `DatasheetCredit` in both frontends.
 - Bump the matching contract in `src/GrimList.Application/LibraryRecoveryVersion.cs` when interpretation of stored data changes, and add new recovery resources to the `Stamp` that uses them.
 - Add schema changes as additive startup migrations in `ArmyStore`; keep older snapshot formats readable.
 - Add C# tests as a `*Checks.cs` class registered in `tests/GrimList.Tests/Program.cs`.
@@ -98,6 +99,8 @@ Full version with reasons: [docs/conventions.md](docs/conventions.md).
 - Battle exchange may share only player name, faction and disposition, plus internal IDs and a fingerprint. Never add rosters, points, loadouts, detachments or secondary choices.
 - Never send saved armies to Yellowscribe from automated tests; use local HTTP fixtures.
 - Do not refresh rules or points as a side effect of a UI or packaging change.
+- Check online sources only when the user presses a button. Never add a check at startup or in the background.
+- Never publish, embed or release anything with 40kdc-data unit data until its licence is confirmed and the user agrees. See [open data risks](docs/data-and-storage.md#open-data-risks).
 
 **Releases**
 
@@ -125,7 +128,7 @@ Full version with reasons: [docs/conventions.md](docs/conventions.md).
 - `docs/architecture.md`: read before changing how components interact, startup, recovery, caching or calculation flow.
 - `docs/codebase-structure.md`: read when you need to find where something lives.
 - `docs/data-model.md`: read before changing records, tables, snapshot formats or files on disk.
-- `docs/data-and-storage.md`: read before changing imports, merging, provenance, pricing repair or backups.
+- `docs/data-and-storage.md`: read before changing Sync data, the data package, imports, merging, provenance, pricing repair or backups. It also holds the open data risks.
 - `docs/interfaces.md`: read before changing or calling a platform contract, CLI command, app flag, file format or deep link.
 - `docs/testing.md`: read before running or adding tests.
 - `docs/development.md`: read for setup, environment variables, local workflows and debugging.

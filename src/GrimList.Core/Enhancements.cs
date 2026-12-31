@@ -75,7 +75,15 @@ public static class Enhancements
             if (SlotProblem(army, group.First().Id) is { } problem) issues.Add(problem);
         return issues;
     }
-    public static string Key(ReferenceCard card) => Key(new EnhancementSelection(card.Detachment, card.Name));
+    public static string Key(ReferenceCard card) => Key(Selection(card));
+    /// <summary>What a saved army stores for a card: the name in the source, so an official new name and its undo keep the choice.</summary>
+    public static EnhancementSelection Selection(ReferenceCard card) => new(card.Detachment, card.StoredName);
+    /// <summary>The same choice under the stored name, when it was made with the official new name.</summary>
+    public static EnhancementSelection Stored(ArmyList army, Dataset? data, EnhancementSelection selection) =>
+        Find(army, data, selection) is { SourceName: { } name } ? selection with { Name = name } : selection;
+    /// <summary>The name to show for a saved choice.</summary>
+    public static string ShownName(ArmyList army, Dataset? data, EnhancementSelection selection) =>
+        Find(army, data, selection) is { SourceName: not null } card ? card.Name : selection.Name;
     public static string Key(EnhancementSelection selection) => UnitIdentity.Normalize(selection.Detachment) + "|"
         + UnitIdentity.Normalize(Regex.Replace(selection.Name, @"\s+UPGRADE\s*$", "", RegexOptions.IgnoreCase));
     public static bool Character(UnitDefinition? unit)
@@ -89,10 +97,15 @@ public static class Enhancements
         var match = Regex.Match(card?.Cost ?? "", @"^\s*(\d+)\s*(?:pts?|points?)\s*$", RegexOptions.IgnoreCase);
         return match.Success && int.TryParse(match.Groups[1].Value, out var cost) ? cost : null;
     }
-    public static ReferenceCard? Find(ArmyList army, Dataset? data, EnhancementSelection? selection) => selection == null ? null :
-        (data?.ReferenceCards ?? []).FirstOrDefault(c => c.Faction == army.Faction && c.Section == "Enhancements"
-            && !DetachmentLifecycle.IsObsolete(data, army.Faction, c.Detachment)
-            && Key(c) == Key(selection with { Detachment = DetachmentLifecycle.ResolveName(data, army.Faction, selection.Detachment) }));
+    public static ReferenceCard? Find(ArmyList army, Dataset? data, EnhancementSelection? selection)
+    {
+        if (selection == null) return null;
+        ReferenceCard? First(Func<ReferenceCard, bool> named) => (data?.ReferenceCards ?? []).FirstOrDefault(c => c.Faction == army.Faction && c.Section == "Enhancements"
+            && !DetachmentLifecycle.IsObsolete(data, army.Faction, c.Detachment) && named(c));
+        var key = Key(selection with { Detachment = DetachmentLifecycle.ResolveName(data, army.Faction, selection.Detachment) });
+        // The official new name is only a second way to name the card.
+        return First(c => Key(c) == key) ?? First(c => c.SourceName != null && Key(new EnhancementSelection(c.Detachment, c.Name)) == key);
+    }
     private static Match Restriction(ReferenceCard card)
     {
         var text = Regex.Replace(card.Text.Replace("**", ""), @"\s+", " ").Trim();
@@ -109,7 +122,7 @@ public static class Enhancements
         if (unit == null || (!Upgrade(card) && !Character(unit)) || (unit.Profile?.Keywords ?? []).Append(unit.Category)
             .Any(k => UnitIdentity.Normalize(k) is "EPICHERO" or "EPICHEROES")
             || UnitAvailability.Problem(army, unit, data) != null || !AlliedRules.CanTakeEnhancement(army, unit, card, data)
-            || card.Faction != army.Faction || card.Section != "Enhancements" || !DetachmentRules.Contains(army, card.Detachment, data)) return false;
+            || card.Faction != army.Faction || card.Section != "Enhancements" || card.ReplacedBy != null || card.DelistedBy != null || !DetachmentRules.Contains(army, card.Detachment, data)) return false;
         if (card.Applicability != null && !DetachmentRules.Applicable(army, new(card.Faction, "", Applicability: card.Applicability), data)) return false;
         var rule = Restriction(card);
         // Unknown restriction formats cannot establish eligibility.
@@ -140,6 +153,8 @@ public static class Enhancements
             });
         }
         if (card.Eligibility != null && card.Eligibility.Evaluate(army, unit, keywords, data) != true) return false;
+        // A bundled entry has conditions only when its text cannot be matched to the installed keywords.
+        if (card.Eligibility != null && BundledEntries.Owns(card)) return true;
         return !rule.Success || Match(rule.Groups["required"].Value) && (!rule.Groups["excluded"].Success || !Match(rule.Groups["excluded"].Value));
     }
     public static List<ReferenceCard> Options(ArmyList army, Dataset? data, UnitDefinition? unit) => data?.Game != army.Game ? [] :
@@ -147,6 +162,7 @@ public static class Enhancements
     public static ArmyList Select(ArmyList army, Dataset? data, string entryId, EnhancementSelection? selection)
     {
         var entry = army.Entries.Single(e => e.Id == entryId);
+        if (selection != null) selection = Stored(army, data, selection);
         var next = army with { Entries = army.Entries.Select(e => e.Id == entryId ? e with { Enhancement = selection } : e).ToList() };
         if (selection != null)
         {
@@ -170,6 +186,8 @@ public static class Enhancements
         if (entry.Enhancement == null) return [];
         var card = Find(army, data, entry.Enhancement); var issues = new List<string>();
         if (card == null) issues.Add("Selected enhancement is missing from the imported rules.");
+        else if (card.ReplacedBy is { } next) issues.Add($"{card.Name} was officially replaced by {next}. Remove it, then choose another enhancement or upgrade.");
+        else if (card.DelistedBy != null) issues.Add($"{card.Name} is no longer in the official rules. Remove it, then choose another enhancement or upgrade.");
         else if (!Eligible(army, MusterEffects.EffectiveUnit(army, entry, data), card, data)) issues.Add("Selected enhancement or upgrade is no longer eligible for this unit or detachment.");
         if (Cost(card) == null) issues.Add("Enhancement points are unavailable.");
         return issues;

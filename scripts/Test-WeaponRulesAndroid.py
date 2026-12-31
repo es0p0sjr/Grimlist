@@ -67,7 +67,7 @@ def keywords():
 
 def import_fixture(path):
     adb('push', str(path), '/sdcard/Download/' + path.name)
-    tap('menu'); tap('menu-library'); tap('import-library', scroll=True)
+    tap('menu'); tap('menu-library'); tap('library-advanced'); tap('import-library', scroll=True)
     ui = dump('weapon-fixture-picker')
     drawer = next((n for n in ui.iter('node') if n.get('content-desc') in
                    ('Show roots', 'Open navigation drawer')), None)

@@ -36,8 +36,19 @@ public static partial class EffectiveDatasheetRecovery
             var weapons = WeaponMetadataRecovery.ApplyBundled(semantics);
             // Retain legacy fingerprint recovery first. Adding proven weapon tags can
             // then unlock a current fingerprint; finish it now, not on the next launch.
-            return ReferenceEquals(weapons, semantics) || required.Length == 0 ? weapons : ApplyIndexed(weapons, required);
+            return KeepCorrected(data, ReferenceEquals(weapons, semantics) || required.Length == 0 ? weapons : ApplyIndexed(weapons, required));
         }, cacheIdentity);
+    }
+    // A unit or card that the official errata changed was stored with its evidence. What still matches its other,
+    // unchanged values belongs to the old datasheet or rule.
+    private static Dataset KeepCorrected(Dataset data, Dataset recovered)
+    {
+        if (data.Errata is not { Originals.Count: > 0 } layer || ReferenceEquals(data, recovered)) return recovered;
+        HashSet<string> Corrected(string kind) => layer.Originals.Where(o => o.TargetKind == kind).Select(o => o.TargetId).ToHashSet(StringComparer.Ordinal);
+        var (units, cards) = (Corrected(OfficialErrata.Unit), Corrected(OfficialErrata.Card));
+        return recovered with { Units = data.Units.Zip(recovered.Units, (stored, next) => units.Contains(stored.Key) ? stored : next).ToList(),
+            ReferenceCards = cards.Count == 0 ? recovered.ReferenceCards : data.ReferenceCards!.Zip(recovered.ReferenceCards!, (stored, next) =>
+                stored.Details?.Id is { } id && cards.Contains(id) ? stored : next).ToList() };
     }
     private static Dataset ApplyIndexed(Dataset data, IEnumerable<string> required)
     {

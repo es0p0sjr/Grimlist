@@ -1,0 +1,267 @@
+{
+  "FormatVersion": 1,
+  "Vectors": [
+    {
+      "Name": "seven words are literal",
+      "Text": "One two three four five six seven, eight.",
+      "Reference": {
+        "Literal": "One two three four five six seven"
+      },
+      "Exact": true,
+      "Located": "One two three four five six seven"
+    },
+    {
+      "Name": "eight words are hashed",
+      "Text": "Zero! One two three four five six seven eight. Nine.",
+      "Reference": {
+        "Words": 8,
+        "WordsSha256": "f88151ccefdf772a74fbbe6afd9d3c7b7bd23ea752ee54008363d321564469ab",
+        "ExactSha256": "f88151ccefdf772a74fbbe6afd9d3c7b7bd23ea752ee54008363d321564469ab",
+        "Lead": 0,
+        "Trail": 0
+      },
+      "Exact": true,
+      "Located": "One two three four five six seven eight"
+    },
+    {
+      "Name": "trailing full stop belongs to the text",
+      "Text": "Before dawn, the brave red fox jumps over nine lazy dogs. Then it sleeps.",
+      "Reference": {
+        "Words": 9,
+        "WordsSha256": "9698b06fb6a6cf91003e63c049cfac57d238cc870011efbd021c7c2ba2bd75b1",
+        "ExactSha256": "6ac7529f5fa24319806fd1d0a7871b19bf71998d525406fcb01b2ec77cbabc42",
+        "Lead": 0,
+        "Trail": 1
+      },
+      "Exact": true,
+      "Located": "the brave red fox jumps over nine lazy dogs."
+    },
+    {
+      "Name": "without the full stop",
+      "Text": "Before dawn, the brave red fox jumps over nine lazy dogs. Then it sleeps.",
+      "Reference": {
+        "Words": 9,
+        "WordsSha256": "9698b06fb6a6cf91003e63c049cfac57d238cc870011efbd021c7c2ba2bd75b1",
+        "ExactSha256": "9698b06fb6a6cf91003e63c049cfac57d238cc870011efbd021c7c2ba2bd75b1",
+        "Lead": 0,
+        "Trail": 0
+      },
+      "Exact": true,
+      "Located": "the brave red fox jumps over nine lazy dogs"
+    },
+    {
+      "Name": "quotes around the text",
+      "Text": "Change to: \u2018Every tall gardener paints two fences before the evening bell.\u2019",
+      "Reference": {
+        "Words": 10,
+        "WordsSha256": "ee1845dbf404670ca860652b3d575a50036b4bc22a1a24dc53377fdf778e6389",
+        "ExactSha256": "71cb28e65e435dffd3f69ed516a12adfb771734b4518c793fd90f80949cc95ca",
+        "Lead": 0,
+        "Trail": 1
+      },
+      "Exact": true,
+      "Located": "Every tall gardener paints two fences before the evening bell."
+    },
+    {
+      "Name": "leading bullet and signs",
+      "Text": "List:\n\u25aa -1 to every roll of a gardener near the pond (3+).\n\u25aa Rest.",
+      "Reference": {
+        "Words": 11,
+        "WordsSha256": "93285ed17c50d3fbeddf76103adb6d9df0d1376df7bb5b9a08911be45694ca26",
+        "ExactSha256": "57760f1afce7517004c0c6992a8afd6425842a2c722b988dde59b2b16d2ea8cb",
+        "Lead": 3,
+        "Trail": 3
+      },
+      "Exact": true,
+      "Located": "\u25aa -1 to every roll of a gardener near the pond (3+)."
+    },
+    {
+      "Name": "another sign does not match exactly",
+      "Text": "Each gardener near the old pond has +1 to rolls.",
+      "Reference": {
+        "Words": 10,
+        "WordsSha256": "7e899c3601d728ed8844704e11af5f528b9f41bf0ed552960b9fbeeb72980f93",
+        "ExactSha256": "8829efd7142588f3bea2a49f411c9edd9efbe351ca5c06529a16440083aff101",
+        "Lead": 0,
+        "Trail": 1
+      },
+      "Exact": true,
+      "Located": null
+    },
+    {
+      "Name": "another sign matches without the exact comparison",
+      "Text": "Each gardener near the old pond has +1 to rolls.",
+      "Reference": {
+        "Words": 10,
+        "WordsSha256": "7e899c3601d728ed8844704e11af5f528b9f41bf0ed552960b9fbeeb72980f93",
+        "ExactSha256": "8829efd7142588f3bea2a49f411c9edd9efbe351ca5c06529a16440083aff101",
+        "Lead": 0,
+        "Trail": 1
+      },
+      "Exact": false,
+      "Located": "Each gardener near the old pond has +1 to rolls."
+    },
+    {
+      "Name": "other capitals and spaces match exactly",
+      "Text": "NOTE. EACH GARDENER near\u00a0the old\n pond has -1 to ROLLS.",
+      "Reference": {
+        "Words": 10,
+        "WordsSha256": "7e899c3601d728ed8844704e11af5f528b9f41bf0ed552960b9fbeeb72980f93",
+        "ExactSha256": "8829efd7142588f3bea2a49f411c9edd9efbe351ca5c06529a16440083aff101",
+        "Lead": 0,
+        "Trail": 1
+      },
+      "Exact": true,
+      "Located": "EACH GARDENER near\u00a0the old\n pond has -1 to ROLLS."
+    },
+    {
+      "Name": "separate accents",
+      "Text": "Le caf\u00e9: Ka\u0302hl paints the old cafe\u0301 near the small quiet pond\u0301! End.",
+      "Reference": {
+        "Words": 10,
+        "WordsSha256": "a92f20169b4209539aa36632d440644834ec755ff73b3d2a44b1390f0484fb62",
+        "ExactSha256": "2492e1c6d5a28323f606335ca66a57b6bbd5b406349e52c1092c76756ee4e23f",
+        "Lead": 0,
+        "Trail": 2
+      },
+      "Exact": true,
+      "Located": "Ka\u0302hl paints the old cafe\u0301 near the small quiet pond\u0301!"
+    },
+    {
+      "Name": "ligature, fraction and superscript",
+      "Text": "So: \ufb01ve gardeners paint \u00bd of the 5\u00b2 tiles today. End.",
+      "Reference": {
+        "Words": 10,
+        "WordsSha256": "6aecfd54896f84b17f892b6474429cd455ac8ee62e656e2a8d4ebc3299a801dc",
+        "ExactSha256": "4673a040ff6009f0e5d473aef2f133d5fbbbca5eed3c26df899284230774dd13",
+        "Lead": 0,
+        "Trail": 0
+      },
+      "Exact": true,
+      "Located": "\ufb01ve gardeners paint \u00bd of the 5\u00b2 tiles today"
+    },
+    {
+      "Name": "positions are code points",
+      "Text": "\ud83d\ude00 Go! \ud83d\ude00\ud83d\ude00 One old king paints the stone near the pond \ud83d\ude00. End",
+      "Reference": {
+        "Words": 9,
+        "WordsSha256": "4c9d6802c3cb5d85a2a54c9e309f323192de2f522dcdca06fc40d06e69739aa7",
+        "ExactSha256": "e2e8c4ceb6d24f369ca58fdb30ce6c68c5b570a0105943b59d21aeffeb8a1d8d",
+        "Lead": 3,
+        "Trail": 3
+      },
+      "Exact": true,
+      "Located": "\ud83d\ude00\ud83d\ude00 One old king paints the stone near the pond \ud83d\ude00."
+    },
+    {
+      "Name": "a repeated run is not located",
+      "Text": "Now the brave red fox jumps over nine lazy dogs. Again the brave red fox jumps over nine lazy dogs.",
+      "Reference": {
+        "Words": 9,
+        "WordsSha256": "9698b06fb6a6cf91003e63c049cfac57d238cc870011efbd021c7c2ba2bd75b1",
+        "ExactSha256": "9698b06fb6a6cf91003e63c049cfac57d238cc870011efbd021c7c2ba2bd75b1",
+        "Lead": 0,
+        "Trail": 0
+      },
+      "Exact": true,
+      "Located": null
+    },
+    {
+      "Name": "no match",
+      "Text": "The brave blue fox jumps over nine lazy dogs.",
+      "Reference": {
+        "Words": 9,
+        "WordsSha256": "9698b06fb6a6cf91003e63c049cfac57d238cc870011efbd021c7c2ba2bd75b1",
+        "ExactSha256": "9698b06fb6a6cf91003e63c049cfac57d238cc870011efbd021c7c2ba2bd75b1",
+        "Lead": 0,
+        "Trail": 0
+      },
+      "Exact": true,
+      "Located": null
+    },
+    {
+      "Name": "too few signs before the text",
+      "Text": "the brave red fox jumps over nine lazy dogs",
+      "Reference": {
+        "Words": 10,
+        "WordsSha256": "c3f8dae75c0967402b335c8443d2bb579f01a11d0239d8a72295403bb71e194f",
+        "ExactSha256": "44c9a5f4362755f45bf7e436e2e607b0e35cdb2ab30f3a8061fffc09b037fd6c",
+        "Lead": 0,
+        "Trail": 0
+      },
+      "Exact": true,
+      "Located": null
+    },
+    {
+      "Name": "too few signs after the text",
+      "Text": "the brave red fox jumps over nine lazy dogs",
+      "Reference": {
+        "Words": 9,
+        "WordsSha256": "9698b06fb6a6cf91003e63c049cfac57d238cc870011efbd021c7c2ba2bd75b1",
+        "ExactSha256": "6ac7529f5fa24319806fd1d0a7871b19bf71998d525406fcb01b2ec77cbabc42",
+        "Lead": 0,
+        "Trail": 1
+      },
+      "Exact": true,
+      "Located": null
+    },
+    {
+      "Name": "signs must not reach into a word",
+      "Text": "y (the brave red fox jumps over nine lazy dogs",
+      "Reference": {
+        "Words": 9,
+        "WordsSha256": "9698b06fb6a6cf91003e63c049cfac57d238cc870011efbd021c7c2ba2bd75b1",
+        "ExactSha256": "e87f76086554d7aa4af4ca4399b284d3efd32b37e4cc5ab68180dedf87d5379a",
+        "Lead": 3,
+        "Trail": 0
+      },
+      "Exact": true,
+      "Located": null
+    },
+    {
+      "Name": "literal inches",
+      "Text": "Walk 9\" and then 19\" further.",
+      "Reference": {
+        "Literal": "9\""
+      },
+      "Exact": true,
+      "Located": "9\""
+    },
+    {
+      "Name": "repeated literal",
+      "Text": "Walk 9\" and then 9\" further.",
+      "Reference": {
+        "Literal": "9\""
+      },
+      "Exact": true,
+      "Located": null
+    },
+    {
+      "Name": "literal keeps its sign",
+      "Text": "The roll is +1, not -1.",
+      "Reference": {
+        "Literal": "-1"
+      },
+      "Exact": true,
+      "Located": "-1"
+    },
+    {
+      "Name": "literal with other capitals",
+      "Text": "The GREEN HAT is here.",
+      "Reference": {
+        "Literal": "green hat"
+      },
+      "Exact": true,
+      "Located": "GREEN HAT"
+    },
+    {
+      "Name": "missing literal",
+      "Text": "Walk 8\" further.",
+      "Reference": {
+        "Literal": "9\""
+      },
+      "Exact": true,
+      "Located": null
+    }
+  ]
+}

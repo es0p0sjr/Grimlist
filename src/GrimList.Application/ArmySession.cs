@@ -205,7 +205,7 @@ public sealed partial class ArmySession : INotifyPropertyChanged
             next = Normalize(next);
             var choicesChanged = next.Entries.Any(e => !(e.Choices ?? []).SequenceEqual(Army.Entries.FirstOrDefault(b => b.Id == e.Id)?.Choices ?? []));
             var invalidSelections = InvalidEnhancements(next).Where(e => choicesChanged || Army.Entries.FirstOrDefault(b => b.Id == e.Id)?.Enhancement != e.Enhancement).ToList();
-            if (invalidSelections.Count > 0) throw new InvalidDataException("Unavailable enhancement in the proposed roster: " + string.Join(", ", invalidSelections.Select(e => e.Enhancement!.Name)) + ". Remove or change it first.");
+            if (invalidSelections.Count > 0) throw new InvalidDataException("Unavailable enhancement in the proposed roster: " + string.Join(", ", invalidSelections.Select(e => Enhancements.ShownName(next, Dataset, e.Enhancement!))) + ". Remove or change it first.");
             var result = Calculate(next);
             // A paid equipment change can increase an ally allowance even without
             // changing allied structure. Reuse both results; never skip that guard.
@@ -346,14 +346,18 @@ public sealed partial class ArmySession : INotifyPropertyChanged
             var proposed = ProposeChoice(id, groupId, optionId);
             var invalid = InvalidEnhancements(proposed);
             if (invalid.Count > 0 && !removeInvalidEnhancements)
-                throw new InvalidDataException("This change makes these enhancements unavailable: " + string.Join(", ", invalid.Select(e => e.Enhancement!.Name)) + ". Confirm their removal first.");
+                throw new InvalidDataException("This change makes these enhancements unavailable: " + string.Join(", ", invalid.Select(e => Enhancements.ShownName(proposed, Dataset, e.Enhancement!))) + ". Confirm their removal first.");
             var ids = invalid.Select(e => e.Id).ToHashSet();
             Commit(proposed with { Entries = proposed.Entries.Select(e => ids.Contains(e.Id) ? e with { Enhancement = null } : e).ToList() });
         }
     }
     public void ToggleEnhancement(string id, EnhancementSelection choice)
     {
-        lock (sync) SelectEnhancement(id, Entry(id).Enhancement is { } current && Enhancements.Key(current) == Enhancements.Key(choice) ? null : choice);
+        lock (sync)
+        {
+            choice = Enhancements.Stored(Army, Dataset, choice);
+            SelectEnhancement(id, Entry(id).Enhancement is { } current && Enhancements.Key(current) == Enhancements.Key(choice) ? null : choice);
+        }
     }
     public void SelectWarlord(string id) { lock (sync) Commit(WarlordRules.Select(Army, Dataset, id)); }
     public void SelectMusterNomination(MusterSelection selection, bool selected)
@@ -422,6 +426,8 @@ public sealed partial class ArmySession : INotifyPropertyChanged
             army = army with { Entries = army.Entries.Select(e => e.Enhancement is { } selected
                 ? e with { Enhancement = selected with { Detachment = DetachmentLifecycle.ResolveName(Dataset, army.Faction, selected.Detachment) } } : e).ToList() };
         }
+        if (army.Entries.Any(e => e.Enhancement is { } selected && Enhancements.Stored(army, Dataset, selected) != selected))
+            army = army with { Entries = army.Entries.Select(e => e.Enhancement is { } selected ? e with { Enhancement = Enhancements.Stored(army, Dataset, selected) } : e).ToList() };
         army = army with { Entries = army.Entries.Select(e => Dataset?.FindUnit(e.UnitKey) is { } unit ? EffectiveDatasheets.NormalizeChoices(e, unit) : e).ToList() };
         army = army with { Entries = army.Entries.Select(e => Dataset?.FindUnit(e.UnitKey) is { } u && (u.Key != e.UnitKey || u.Name != e.Name)
             ? e with { UnitKey = u.Key, Name = u.Name } : e).ToList() };

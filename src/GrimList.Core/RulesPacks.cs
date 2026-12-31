@@ -22,7 +22,7 @@ public record RulesPack(string Id, int Revision, SourceInfo Source, List<string>
 public static class RulesPacks
 {
     private static string Key(string text) => UnitIdentity.Normalize(text);
-    private static string CardKey(ReferenceCard c) => CardKey(c.Faction, c.Section, c.Detachment, c.Name);
+    private static string CardKey(ReferenceCard c) => CardKey(c.Faction, c.Section, c.Detachment, c.StoredName);
     private static string CardKey(string faction, string section, string detachment, string name)
         => string.Join("|", Key(faction), Key(ReferenceModel.Category(section)), Key(detachment), Key(name));
     private static string DetachmentKey(string faction, string name) => Key(faction) + "|" + Key(name);
@@ -76,6 +76,13 @@ public static class RulesPacks
             throw new InvalidDataException("A pack cannot both remove and provide the same rule or detachment.");
     }
 
+    // A later revision can carry a card over from an earlier export. The card then
+    // keeps the provenance of the export it came from. Any other source is ignored.
+    public static SourceInfo CardSource(RulesPack pack, ReferenceCard card)
+        => card.Source is { } source && OwnSource(pack, source) ? source : pack.Source;
+    private static bool OwnSource(RulesPack pack, SourceInfo source)
+        => source.Name == pack.Source.Name && source.Edition == pack.Source.Edition;
+
     public static List<RulesPack> Register(Dataset? current, Dataset incoming, ImportLayer layer)
     {
         var packs = (current?.RulesPacks ?? []).ToDictionary(p => p.Id, StringComparer.Ordinal);
@@ -102,6 +109,15 @@ public static class RulesPacks
                     || (old.ReplaceDetachmentsFor ?? []).Any(f => !(pack.ReplaceDetachmentsFor ?? []).Any(n => Key(n) == Key(f)))))
                     throw new InvalidDataException("Rules pack revisions must retain previous coverage. Include replacements or explicit removals: " + pack.Id);
             }
+            // Checked only for a pack that is being installed or revised, so a library
+            // that already holds an older hand-made pack still loads and updates.
+            if (old == null || pack.Revision > old.Revision)
+                foreach (var source in pack.Cards.Select(c => c.Source).OfType<SourceInfo>().Distinct())
+                {
+                    Dataset.ValidateSource(source);
+                    if (!OwnSource(pack, source))
+                        throw new InvalidDataException("A rules pack card names a different source or edition than its pack: " + pack.Id);
+                }
             packs[pack.Id] = pack;
         }
         // Multiple independent packs may cover separate factions. Overlapping faction
@@ -191,7 +207,7 @@ public static class RulesPacks
                 var next = (previous ?? new UnitDefinition(update.Faction, update.Name, update.InitialPoints ?? [],
                     Id: update.UnitId.Length > 0 ? update.UnitId : UnitIdentity.Create(data.Game, update.Faction + " / " + update.Name),
                     PointsSource: pack.Source, PointsWarning: update.InitialPoints is { Count: > 0 } ? "" : "Points unavailable for this new rules-pack unit."))
-                    with { Profile = profile, ProfileSource = pack.Source };
+                    with { Profile = profile, ProfileSource = pack.Source, StatsSource = full ? null : previous?.StatsSource };
                 if (update.ReplaceSelectionRules || previous == null)
                     next = next with { Category = update.Category, MaxCopies = update.MaxCopies, RequiredDetachments = update.RequiredDetachments };
                 if (previous == null) units.Add(next); else units[units.IndexOf(previous)] = next;
@@ -201,7 +217,7 @@ public static class RulesPacks
                 || pack.Detachments.Any(n => DetachmentKey(n.Faction, n.Name) == DetachmentKey(d.Faction, d.Name)));
             detachments.AddRange(pack.Detachments.Select(d => d with { Source = pack.Source }));
             cards = WithoutOverrides(cards, [pack]);
-            cards.AddRange(pack.Cards.Select(c => ReferenceModel.Canonical(c with { Source = pack.Source,
+            cards.AddRange(pack.Cards.Select(c => ReferenceModel.Canonical(c with { Source = CardSource(pack, c),
                 Details = c.Details is { } detail ? detail with { SourceId = "rules-pack:" + pack.Id, Edition = pack.Source.Edition, Status = "Active" }
                     : new ReferenceDetails(SourceId: "rules-pack:" + pack.Id, Edition: pack.Source.Edition,
                         Scope: c.Detachment.Length > 0 ? "Detachment" : "Faction") }, pack.Source)));
@@ -217,9 +233,15 @@ public static class RulesPacks
                     && (c.Detachment.Length == 0 || Key(d.Name) == Key(c.Detachment)))
                 || (pack.ReplaceDetachmentsFor ?? []).Any(f => c.Faction.Length == 0 || Key(f) == Key(c.Faction))
                     ? c with { State = "Partial", Mode = "Partial", Authoritative = false } : c).ToList();
+            // A scope made up only of carried cards is complete for their export, not for the pack's.
+            static (string, string, string) ScopeKey(string faction, string section, string detachment)
+                => (Key(faction), Key(ReferenceModel.Category(section)), Key(detachment));
+            var scopeSources = pack.Cards.GroupBy(c => ScopeKey(c.Faction, c.Section, c.Detachment))
+                .ToDictionary(g => g.Key, g => g.Select(c => CardSource(pack, c)).Distinct().ToList());
             coverage.AddRange((pack.ReplaceCardScopes ?? []).Where(s => s.Detachment.Length > 0).Select(s =>
                 new ReferenceCoverage("rules-pack:" + pack.Id, pack.Source.Edition, ReferenceModel.Category(s.Section), s.Faction, s.Detachment,
-                    pack.Status == "Verified" ? "VerifiedComplete" : "Partial", "CompleteForDetachment", pack.Status == "Verified", pack.Source)));
+                    pack.Status == "Verified" ? "VerifiedComplete" : "Partial", "CompleteForDetachment", pack.Status == "Verified",
+                    scopeSources.GetValueOrDefault(ScopeKey(s.Faction, s.Section, s.Detachment)) is [var single] ? single : pack.Source)));
         }
         return data with { Units = units, Detachments = detachments, ReferenceCards = cards, ReferenceCoverage = coverage, RulesPacks = packs };
     }

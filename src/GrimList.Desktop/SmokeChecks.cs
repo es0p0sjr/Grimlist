@@ -75,6 +75,7 @@ internal static partial class SmokeChecks
         CheckWeaponRules(window, directory, imagePath);
         CheckWarlordRestrictions(window, directory, imagePath);
         CheckNominations(window, directory, imagePath);
+        CheckLibrarySync(window, directory, imagePath);
         CheckMenus(window, directory, imagePath);
         CheckDatasheetReferences(window, directory, imagePath);
         CheckGroupedReferences(window, directory, imagePath);
@@ -248,7 +249,7 @@ internal static partial class SmokeChecks
                 var repairedHero = store.LoadDataset()!.Units.Single(u => u.Name == "Typhus");
                 Check(repairedHero.Options[0].Points == 113 && repairedHero.Profile?.Characteristics?.Count == 7 && repairedHero.Category == "Epic Heroes", "Datasheet repair must fill profiles/categories and retain current prices.");
                 var community = new ImportWindow(store) { Owner = window };
-                Check(Find<ComboBox>(community, "Provider").SelectedIndex == 0, "BSData must be the default provider.");
+                Check(Find<ComboBox>(community, "Provider").SelectedIndex == 1, "The included library must be the default provider.");
                 community.ContentRendered += async (_, _) =>
                 {
                     try

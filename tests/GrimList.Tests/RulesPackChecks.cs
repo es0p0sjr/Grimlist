@@ -172,6 +172,20 @@ internal static class RulesPackChecks
             Check(updated.ReferenceCoverage!.Single(c => c.SourceId.StartsWith("rules-pack:")).State == "VerifiedComplete", "Explicit full scope unrecognized");
             Check(updated.ReferenceCards!.All(c => c.Name != "Retained tactic"), "Replaced scope retained old cards");
         });
+        test("Carried pack cards keep their earlier source; another source name or edition is rejected", () => {
+            var older = Book with { Version = "older", Date = "2026-09-01" };
+            RulesPack With(SourceInfo? source) => Codex() with { Cards = [Codex().Cards[0] with { Source = source }, .. Codex().Cards.Skip(1)] };
+            var updated = DatasetMerge.Prepare(Catalogue(), Input(With(older)), ImportLayer.Profiles).Dataset;
+            Check(updated.ReferenceCards!.Single(c => c.Name == "New army rule").Source == older
+                && updated.ReferenceCards!.Single(c => c.Name == "New tactic").Source == Book, "Card source is wrong");
+            Reject(() => DatasetMerge.Prepare(Catalogue(), Input(With(older with { Name = "Other book" })), ImportLayer.Profiles));
+            Reject(() => DatasetMerge.Prepare(Catalogue(), Input(With(older with { Edition = "10" })), ImportLayer.Profiles));
+            Reject(() => DatasetMerge.Prepare(updated, Input(With(Bs) with { Revision = 2 }), ImportLayer.Profiles));
+            // Installed before the rule existed: still usable, and shown with the pack's source as before.
+            var legacy = updated with { RulesPacks = [With(Bs)] };
+            Check(DatasetMerge.Prepare(legacy, Catalogue(), ImportLayer.Profiles).Dataset.ReferenceCards!
+                .Single(c => c.Name == "New army rule").Source == Book, "Installed pack no longer loads");
+        });
         test("Replacing one detachment preserves the other targets of a shared source stratagem", () => {
             var shared = ReferenceModel.Canonical(new ReferenceCard("Test Marines", "Stratagems", "Shared tactic", "Old text", Source: Bs,
                 Details: new(Scope: "Detachment", Detachments: [new("Old Force"), new("Retained Force")])), Bs);

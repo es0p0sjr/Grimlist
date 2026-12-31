@@ -31,7 +31,7 @@ public sealed partial class MainPage
         Add("New army", "Choose a faction and detachment", "+", "menu-new", StartNewArmy);
         if (hasArmy) Add("Export army", "Text, PDF or Yellowscribe", "↥", "menu-export", () => OpenUtility(Screen.Export));
         Separator();
-        Add("Update data", "Check GrimList’s points package and review changes", "↓", "menu-update", UpdatePublishedPoints);
+        Add("Sync data", "Check for new data and review the changes", "↓", "menu-update", SyncData);
         if (hasArmy)
         {
             Add(playMode ? "Build mode" : "Play mode", playMode ? "Edit composition and equipment" : "Equipped weapons only", playMode ? "✎" : "▷", "menu-mode", async () =>
@@ -53,10 +53,8 @@ public sealed partial class MainPage
         }
         Separator();
         Add("Report a Bug", "Review and share a bug report", "!", "menu-bug-report", async () => await Navigation.PushModalAsync(new BugReportPage(Session.Dataset, hasArmy ? Session.Army : null, documents)));
-        Add("Manage data", "Import and review your library", "⚙", "menu-library", () => OpenUtility(Screen.Library));
+        Add("Manage data", "Sync, restore or import your library", "⚙", "menu-library", () => OpenUtility(Screen.Library));
         Add("Export dataset", "Save your library as JSON", "↥", "menu-export-dataset", ExportDataset, Session.Dataset != null);
-        Add("BSData ↗", "Open the community catalogue repository", "↗", "menu-community", async () =>
-            await Microsoft.Maui.ApplicationModel.Launcher.Default.OpenAsync($"https://github.com/BSData/wh40k-{Edition}e"));
         if (hasArmy)
         {
             Separator();
@@ -70,12 +68,12 @@ public sealed partial class MainPage
     private string Edition => Session.Dataset?.Source.Edition == "10" ? "10" : "11";
     private async Task StartNewArmy()
     {
-        if (Session.Dataset == null) { await OpenUtility(Screen.Library); return; }
+        if (Session.Dataset == null) { await OpenUtility(Screen.Advanced); return; }
         draftName = ""; draftLimit = "2000"; draftDetachments.Clear(); await Go(Screen.Factions);
     }
     private Task OpenUtility(Screen next)
     {
-        if (screen is not (Screen.Library or Screen.Export or Screen.ImportReview)) utilityReturnScreen = screen;
+        if (!IsUtility(screen)) utilityReturnScreen = screen;
         return Go(next);
     }
     private async Task DeleteCurrentArmy()

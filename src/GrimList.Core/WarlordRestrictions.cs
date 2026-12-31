@@ -68,7 +68,7 @@ public static partial class WarlordRules
         var cards = ArmyReferences.ForArmy(army, data);
         if (AlliedRules.IsAlly(army, unit) && AlliedRules.Permission(army, unit, data) is { } permission)
             cards.AddRange(ArmyReferences.ForArmy(ArmyList.New(AlliedRules.OriginFaction(unit)) with { Game = army.Game }, data)
-                .Where(c => UnitIdentity.Normalize(c.Name) == UnitIdentity.Normalize(permission.Name)));
+                .Where(c => UnitIdentity.Normalize(c.StoredName) == UnitIdentity.Normalize(permission.Name)));
         foreach (var card in cards.Distinct().Where(c => ReferenceModel.Key(c.Section) is
             "ARMYRULES" or "DETACHMENTS" or "ALLIEDRULES" or "ALLIES"))
         {

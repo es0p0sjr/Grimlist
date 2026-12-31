@@ -50,14 +50,14 @@ internal sealed class EffectiveStateComparer : IEqualityComparer<Dictionary<stri
     {
         var x = a?.Profile; var y = b?.Profile;
         return a?.Category == b?.Category && Strings(x?.Keywords, y?.Keywords) && MapEqual(x?.Characteristics, y?.Characteristics)
-            && ListEqual(x?.Models, y?.Models, static (m, n) => m.Name == n.Name && MapEqual(m.Characteristics, n.Characteristics))
+            && ListEqual(x?.Models, y?.Models, static (m, n) => m.Name == n.Name && MapEqual(m.Characteristics, n.Characteristics) && Strings(m.Keywords, n.Keywords))
             && ListEqual(x?.Weapons, y?.Weapons, WeaponEqual) && ListEqual(x?.Abilities, y?.Abilities, static (m, n) => m == n);
     }
     private static int UnitHash(UnitDefinition? unit)
     {
         var p = unit?.Profile;
         return HashCode.Combine(unit?.Category, StringsHash(p?.Keywords), MapHash(p?.Characteristics),
-            ListHash(p?.Models, static m => HashCode.Combine(m.Name, MapHash(m.Characteristics))),
+            ListHash(p?.Models, static m => HashCode.Combine(m.Name, MapHash(m.Characteristics), StringsHash(m.Keywords))),
             ListHash(p?.Weapons, WeaponHash), ListHash(p?.Abilities, static a => a.GetHashCode()));
     }
 }

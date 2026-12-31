@@ -57,7 +57,7 @@ public partial class MainWindow
                     var proposed = session.ProposeChoice(entry.Id, group.Id, value);
                     var invalid = session.InvalidEnhancements(proposed);
                     if (invalid.Count > 0 && MessageBox.Show(this, "This choice makes the following enhancements unavailable:\n\n"
-                        + string.Join("\n", invalid.Select(e => e.Name + " — " + e.Enhancement!.Name))
+                        + string.Join("\n", invalid.Select(e => e.Name + " — " + Enhancements.ShownName(proposed, data, e.Enhancement!)))
                         + "\n\nRemove them and apply this choice?", "Change " + group.Name, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                     { RefreshDetails(); return; }
                     Edit(() => session.SelectChoice(entry.Id, group.Id, value, invalid.Count > 0));

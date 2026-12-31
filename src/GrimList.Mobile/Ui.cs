@@ -1,3 +1,4 @@
+using GrimList.Application;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Shapes;
 
@@ -7,11 +8,21 @@ internal static class Ui
 {
     internal static readonly Color Background = Color.FromArgb("#1D2321"), Surface = Color.FromArgb("#333333"),
         Input = Color.FromArgb("#000000"), Muted = Color.FromArgb("#BAC5C7"), Accent = Color.FromArgb("#403D75"),
-        Line = Color.FromArgb("#4B5350"), Danger = Color.FromArgb("#913E43");
+        Line = Color.FromArgb("#4B5350"), Danger = Color.FromArgb("#913E43"), Notice = Color.FromArgb("#DCB87D");
     internal static Color Dark(Color colour) => Color.FromRgb(colour.Red * .45, colour.Green * .45, colour.Blue * .45);
     internal static Label Text(string text, double size = 16, bool bold = false, Color? colour = null)
         => new() { Text = text, FontSize = size, FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
             TextColor = colour ?? Colors.White, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
+    /// <summary>Official-change notices. One about an applied change is quiet; every other one stands out as a warning.</summary>
+    internal static View Notices(IReadOnlyList<OfficialNoticeLine> lines)
+    {
+        var notices = new VerticalStackLayout { Spacing = 4 };
+        foreach (var line in lines) notices.Add(Text(line.Text, 14, colour: line.Applied ? Muted : Notice));
+        return notices;
+    }
+    /// <summary>A rule with its official-change notices above it, or only the rule.</summary>
+    internal static View WithNotice(IReadOnlyList<OfficialNoticeLine> notices, View rule)
+        => notices.Count == 0 ? rule : new VerticalStackLayout { Spacing = 8, Children = { Notices(notices), rule } };
     internal static Button Button(string text, Action clicked, string id = "", Color? colour = null, bool compact = false)
     {
         var button = new Button { Text = text, FontSize = compact ? 23 : 16, TextColor = Colors.White,

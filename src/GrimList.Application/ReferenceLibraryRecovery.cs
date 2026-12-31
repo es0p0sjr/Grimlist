@@ -36,7 +36,9 @@ public static class ReferenceLibraryRecovery
         if (current == null || current.Game != "Warhammer 40,000" || current.Source.Edition != "11") return (loaded, false);
         if (PackagedLibraryRelease.IsActive(repository, loaded.Revision)
             || repository.HasLibraryCheck("stratagem-references", RecoveryVersion, loaded.Revision)) return (loaded, false);
-        var result = Supplement(ArmyRuleLibraryRecovery.Recover(current, repository.DirectoryPath, progress), ReadBundled());
+        // An added card can also bring an erratum into force that did not fit before.
+        var result = OfficialErrata.Keep(current, data => Supplement(ArmyRuleLibraryRecovery.Recover(data, repository.DirectoryPath, progress), ReadBundled()),
+            DataPackageUpdate.WithEvidence);
         // Compatibility normalization can undo a proposed addition. Do not persist
         // an identical replacement or churn source snapshots on every startup.
         if (!ReferenceEquals(current, result) && DataJson.Write(current) == DataJson.Write(result)) result = current;

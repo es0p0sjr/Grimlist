@@ -42,7 +42,7 @@ public sealed record BootstrapRelease(BootstrapManifest Manifest, Dataset Datase
         // Check the envelope before typed deserialization can silently ignore private data.
         using (var json = JsonDocument.Parse(bytes))
         {
-            string[] fields = ["Source", "Units", "Game", "Detachments", "ReferenceCards", "ReferenceOnly", "SchemaVersion", "ReferenceCoverage", "FactionContexts", "RulesPacks", "DetachmentSources"];
+            string[] fields = ["Source", "Units", "Game", "Detachments", "ReferenceCards", "ReferenceOnly", "SchemaVersion", "ReferenceCoverage", "FactionContexts", "RulesPacks", "DetachmentSources", "OfficialChanges"];
             if (json.RootElement.EnumerateObject().Any(p => !fields.Contains(p.Name)))
                 throw new InvalidDataException("The bootstrap must contain only library data.");
         }

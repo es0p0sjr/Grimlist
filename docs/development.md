@@ -30,7 +30,7 @@ No secrets or `.env` file are needed.
 
 Run commands from the repository root in PowerShell. The .NET 10 SDK is required for building or `dotnet run`. No external NuGet packages are referenced by the desktop solution; the separate mobile solution requires MAUI packages and the Android workload.
 
-TODO: confirm by running. The commands in this guide were checked against project files and source on 2026-12-29, not executed.
+On 2026-12-29 the solution build (with `-m:1 -nr:false`) and the Android build ran successfully. TODO: confirm the other commands; they were only checked against project files and source.
 
 ```powershell
 dotnet --version
@@ -96,7 +96,7 @@ dotnet build tools/GrimList.WindowsPerformance/GrimList.WindowsPerformance.cspro
 | Armies seem to be missing | Which data directory is open. The launcher uses `.local`; the executable uses `%LOCALAPPDATA%\GrimList`. |
 | Wrong or stale rules after a code change | Whether `LibraryRecoveryVersion` needs a new contract. Reproduce in a disposable directory, which starts without caches. |
 | "The library changed since preview" | Another operation changed the library. Preview again. |
-| A price is unknown | The unit's `PointsWarning`, then **Manage data → Repair missing points**. |
+| A price is unknown | The unit's `PointsWarning`, then **Manage data → Advanced → Repair missing points** (Android: **Repair missing prices** on the same screen). |
 | PDF import fails | Whether `pdftotext` can be found. Scanned PDFs need OCR first. |
 | A failed regression run | Its kept directory under `.local/tests` and the log. |
 | Android starts and closes at once | `scripts/check_android_startup.py <apk>`. Stale native intermediates are a known cause; the publish script cleans first. |
@@ -191,7 +191,7 @@ Angle-bracket arguments below are placeholders. Quote paths with spaces. This ta
 | `audit-pricing <data-dir> <cached-repository.zip> <report-dir> [--apply]` | Writes pricing recovery and default-loadout reports; applies repairs only with `--apply`. |
 | `refresh-associations <data-dir> <cached-repository.zip> <report-dir> [--apply]` | Rebuilds matching-provenance association metadata; optional application. |
 | `refresh-muster <data-dir> <cached-repository.zip> <report-dir> [--apply]` | Rebuilds matching-provenance detachment keyword metadata; optional application. |
-| `import-bsdata-all <data-dir> <edition> [repository.zip]` | Imports all armies from a ZIP or download and immediately applies the merged library after writing backups. |
+| `import-bsdata-all <data-dir> <edition> <repository.zip>` | Imports all armies from a local ZIP and immediately applies the merged library after writing backups. |
 | `build-mfm-detachments <faction> <table.txt> <source.json> <output.json>` | Writes a reference package from a detachment table and source metadata. |
 | `references <plan-factions/plan/discover/acquire/import-snapshot/parse/build-pack/audit/update> [options]` | Generic source acquisition, immutable snapshots, matching and portable pack preparation. See [Reference acquisition](reference-acquisition.md). |
 | `import-rules <data-dir> <rules.json>` | Backs up and immediately imports reference rules. |

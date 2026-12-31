@@ -1,10 +1,16 @@
 using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using GrimList.Core;
 using GrimList.Platform;
 
 namespace GrimList.Application;
 
-public record ArmyImpact(string Name, ArmyResult Before, ArmyResult After, int Limit);
+public record ArmyImpact(string Name, ArmyResult Before, ArmyResult After, int Limit)
+{
+    /// <summary>The units, enhancements and detachments whose cost changed, ready to show.</summary>
+    public IReadOnlyList<string> Causes { get; init; } = [];
+}
 internal record LibraryImportRequest(Dataset Incoming, ImportLayer Layer, bool CompleteFactions,
     List<string> Warnings, IReadOnlyDictionary<string, string>? PreferredSources);
 public record LibraryPreview(Dataset Dataset, string BaseSnapshot, List<PointChange> Prices,
@@ -18,6 +24,9 @@ public record LibraryPreview(Dataset Dataset, string BaseSnapshot, List<PointCha
         = new Dictionary<string, ReferenceConflictResolution>();
     internal LibraryImportRequest? ImportRequest { get; init; }
     public SourceInfo? IncomingSource { get; init; }
+    public ReviewSummary? Summary { get; init; }
+    /// <summary>The installed or the reviewed library uses 40kdc-data, so the review shows its credit.</summary>
+    public bool NeedsDatasheetCredit { get; init; }
     public bool HasApplicableChanges { get; init; } = true;
     public bool CanApply => HasApplicableChanges && ReferenceChanges.All(c => c.Status != "Conflict");
 }
@@ -49,54 +58,11 @@ public sealed class LibraryWorkflow(IArmyRepository repository, IPdfTextExtracto
     {
         var loaded = repository.LoadLibrary();
         var current = loaded.Dataset ?? throw new InvalidDataException("Load a unit library before updating points.");
-        if (current.Source.Edition != "11" || current.Game != "Warhammer 40,000")
-            throw new InvalidDataException("The published points package requires an 11th-edition Warhammer 40,000 library.");
-        var incoming = release.Units.ToDictionary(u => u.Id, StringComparer.Ordinal);
-        var warnings = new List<string> { $"{origin} · MFM {release.MfmVersion}, observed {release.ObservedOn}. Unit-size and copy tiers only." };
-        warnings.AddRange(release.Warnings);
-        var rollback = current.Units.Any(u => u.PointsSource is { } source && PublishedPointsRelease.IsOlder(release.ReleaseId, source.Version));
-        if (rollback) warnings.Add("The installed library already contains a newer GrimList points revision.");
-        var updatedCount = 0;
-        var matched = new HashSet<string>(StringComparer.Ordinal);
-        var units = current.Units.Select(unit =>
-        {
-            cancellation.ThrowIfCancellationRequested();
-            if (!incoming.TryGetValue(unit.Id, out var next)) return unit;
-            matched.Add(unit.Id);
-            if (rollback) return unit;
-            if (UnitIdentity.Normalize(unit.Faction) != UnitIdentity.Normalize(next.Faction)
-                || !MfmPoints.Compatible(unit, unit with { Options = next.Options })
-                || unit.Diagnostics?.Any(d => d.Kind == "SourceDataError") == true)
-            {
-                warnings.Add($"{unit.Faction} / {unit.Name}: installed faction, sizes or pricing context requires review.");
-                return unit;
-            }
-            if (unit.PointsSource is { } source && MfmPoints.IsMfm(source)
-                && string.CompareOrdinal(source.Date, next.PointsSource.Date) > 0)
-            {
-                warnings.Add($"{unit.Faction} / {unit.Name}: the installed official points source is newer.");
-                return unit;
-            }
-            if (unit.Options.Count == next.Options.Count && unit.Options.ToHashSet().SetEquals(next.Options)) return unit;
-            updatedCount++;
-            return unit with { Options = next.Options, PointsSource = next.PointsSource with { ImportedAt = DateTimeOffset.UtcNow.ToString("O") } };
-        }).ToList();
-        foreach (var row in release.Units.Where(u => !matched.Contains(u.Id)))
-            warnings.Add($"{row.Faction} / {row.Name}: no installed unit with the reviewed identity.");
-        var result = current with { Units = units };
-        var prices = DatasetChanges.Compare(current, result);
-        var impacts = updatedCount == 0 ? [] : repository.LoadArmies().Select(army =>
-        {
-            cancellation.ThrowIfCancellationRequested();
-            return new ArmyImpact(army.Name, ArmyCalculator.Calculate(army, current), ArmyCalculator.Calculate(army, result), army.Limit);
-        }).Where(a => a.Before.Total != a.After.Total || !a.Before.Issues.SequenceEqual(a.After.Issues)).ToList();
-        warnings.Insert(0, updatedCount == 0 ? "No applicable unit price changes." :
-            $"Updated prices are available for {updatedCount:N0} installed units.");
-        return new LibraryPreview(result, loaded.Revision == null ? DataJson.Write(current) : "", prices,
-            prices.Select(p => p.Description).ToList(), warnings, impacts)
-        {
-            BaseRevision = loaded.Revision, IncomingSource = release.Source with { Name = origin }, HasApplicableChanges = updatedCount > 0
-        };
+        var composed = PointsUpdate.Compose(current, release, origin, cancellation);
+        // Without a price change no army can change, so the saved armies are not read.
+        IReadOnlyList<ArmyList> armies = composed.Updated == 0 ? [] : repository.LoadArmies();
+        return LibraryReview.Create(loaded, composed.Dataset, armies, composed.Warnings, composed.NeedsCheck,
+            release.Source with { Name = origin }, cancellation) with { HasApplicableChanges = composed.Updated > 0 };
     }, cancellation);
     public ImportPreview Parse(string text, SourceInfo source, ImportLayer layer, string? fallbackFaction = null, bool useDocumentSource = false)
     {
@@ -108,7 +74,7 @@ public sealed class LibraryWorkflow(IArmyRepository repository, IPdfTextExtracto
         if (json && parsed.Dataset.RulesPacks is not { Count: > 0 } && parsed.Dataset.ReferenceOnly && (parsed.Dataset.ReferenceCards ?? []).All(ReferenceModel.DisplayOnly))
             parsed = new(new StructuredJsonReferenceAdapter().Read("references.json", text, source.Edition), []);
         if (layer == ImportLayer.Profiles && parsed.Dataset.Units.Count > 0 && parsed.Dataset.Units.All(u => u.Profile == null))
-            throw new InvalidDataException("This file contains only points. Download BSData or choose the original catalogue ZIP; a points-only cache cannot supply datasheets.");
+            throw new InvalidDataException("This file contains only points. Choose the original catalogue ZIP; a points-only cache cannot supply datasheets.");
         return parsed;
     }
 
@@ -165,12 +131,17 @@ public sealed class LibraryWorkflow(IArmyRepository repository, IPdfTextExtracto
                 var wahapedia = WahapediaStratagemExport.TryReadArchive(bytes, repository.LoadDataset, cancellation);
                 return wahapedia ?? ReadBsData(BsDataDocument.ReadArchive(bytes), bytes, edition, progress, cancellation, origin);
             }, cancellation).ConfigureAwait(false);
-        return await Task.Run(() =>
+        return await Task.Run(async () =>
         {
             cancellation.ThrowIfCancellationRequested();
             var text = System.Text.Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
-            if (extension is ".cat" or ".gst"
-                || System.Text.Json.Nodes.JsonNode.Parse(text)?["catalogue"] != null)
+            var json = extension is ".cat" or ".gst" ? null : System.Text.Json.Nodes.JsonNode.Parse(text);
+            if (json is System.Text.Json.Nodes.JsonObject package && package.ContainsKey("FormatVersion") && package.ContainsKey("Data"))
+            {
+                using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text));
+                return new ImportPreview(new DataPackageDocument(await DataPackageRelease.ReadAsync(stream, cancellation).ConfigureAwait(false)), []);
+            }
+            if (extension is ".cat" or ".gst" || json?["catalogue"] != null)
                 return ReadBsData([BsDataDocument.Parse(name, text)], bytes, edition, progress, cancellation, origin);
             var dataset = DataJson.Read<Dataset>(text);
             if (dataset.RulesPacks is not { Count: > 0 } && dataset.ReferenceOnly && (dataset.ReferenceCards ?? []).All(ReferenceModel.DisplayOnly))
@@ -180,14 +151,14 @@ public sealed class LibraryWorkflow(IArmyRepository repository, IPdfTextExtracto
         }, cancellation).ConfigureAwait(false);
     }
 
-    public async Task<MfmDownload> DownloadAsync(bool community, string edition, string? faction,
+    public async Task<MfmDownload> DownloadAsync(string edition, string? faction,
         IProgress<string>? progress = null, CancellationToken cancellation = default)
     {
         using var client = CreateDownloadClient();
         var cache = Path.Combine(repository.DirectoryPath, "sources");
         // Also moves synchronous source-discovery/parsing work off the caller's UI thread.
         return await Task.Run(() => new LibraryDownloadClient(client, pdfExtractor)
-            .Download(community, edition, faction, cache, progress, cancellation), cancellation).ConfigureAwait(false);
+            .Download(edition, faction, cache, progress, cancellation), cancellation).ConfigureAwait(false);
     }
 
     // Use the same managed HTTP transport on both platforms. Android's default
@@ -241,6 +212,9 @@ public sealed class LibraryWorkflow(IArmyRepository repository, IPdfTextExtracto
         IReadOnlyDictionary<string, ReferenceConflictResolution>? referenceResolutions = null,
         ReferenceConflictResolution? referencePreference = null)
     {
+        // A data package corrects identified records of the installed library. The import
+        // layer and faction options do not apply to it.
+        if (incoming is DataPackageDocument package) return PrepareDataPackage(package, (warnings ?? []).ToList(), progress, cancellation);
         // Recover source-backed upgrade classification before preview/merge, so JSON
         // imports and first-run installation do not install already-disabled choices
         // and require a second import when the editing session opens.
@@ -253,12 +227,11 @@ public sealed class LibraryWorkflow(IArmyRepository repository, IPdfTextExtracto
         incoming = ArmyRuleLibraryRecovery.ApplyBundled(incoming);
         var loaded = repository.LoadLibrary();
         var current = loaded.Dataset;
-        var snapshot = loaded.Revision == null ? DataJson.Write(current) : "";
         if (incoming.ReferenceOnly && incoming.RulesPacks is [var importedPack] && importedPack.Id == WahapediaStratagemExport.PackId
             && current?.RulesPacks?.Any(installedPack => installedPack == importedPack
                 || installedPack.Id == importedPack.Id && DataJson.Write(installedPack) == DataJson.Write(importedPack)) == true)
-            return new(current, snapshot, [], [], ["This Wahapedia export is already installed."], [])
-                { BaseRevision = loaded.Revision, IncomingSource = incoming.Source, HasApplicableChanges = false };
+            return LibraryReview.Create(loaded, current, [], ["This Wahapedia export is already installed."], [], incoming.Source, cancellation)
+                with { HasApplicableChanges = false };
         if (current != null && layer == ImportLayer.Points && MfmPoints.IsMfm(incoming.Source))
         {
             // A prices-only source must not erase catalogue formulae, paid equipment,
@@ -278,60 +251,61 @@ public sealed class LibraryWorkflow(IArmyRepository repository, IPdfTextExtracto
             merged = merged with { Dataset = compatible, Warnings = merged.Warnings.Concat((compatible.ReferenceCoverage ?? [])
                 .Select(c => c.ReviewReason).OfType<string>()).Distinct().ToList() };
         }
+        merged = merged with { Dataset = StoreErrataEvidence(merged.Dataset) };
         cancellation.ThrowIfCancellationRequested();
         progress?.Report("Preparing changes · Comparing units and rules…");
-        var prices = DatasetChanges.Compare(current, merged.Dataset);
-        var changes = prices.Select(c => c.Description).ToList();
-        foreach (var pack in merged.Dataset.RulesPacks ?? [])
-            if ((current?.RulesPacks ?? []).All(p => p.Id != pack.Id || p.Revision != pack.Revision))
-                changes.Add($"Rules pack installed: {pack.Source.Name}, revision {pack.Revision} ({pack.Status}; {pack.Coverage} coverage). Overrides remain active on later catalogue updates.");
-        foreach (var unit in merged.Dataset.Units)
-        {
-            cancellation.ThrowIfCancellationRequested();
-            var previous = current?.FindUnit(unit.Key) ?? current?.FindUnit(unit.NameKey);
-            if (DataJson.Write(previous?.Profile) != DataJson.Write(unit.Profile)) changes.Add($"{unit.Faction} / {unit.Name}: datasheet updated ({unit.Profile?.Weapons?.Count ?? 0} weapon profiles).");
-            if (previous?.Category != unit.Category) changes.Add($"{unit.Name}: category → {unit.DisplayCategory}.");
-            if (previous != null && previous.Name != unit.Name) changes.Add($"Unit renamed: {previous.Name} → {unit.Name}; saved roster entries retained.");
-        }
-        foreach (var detachment in merged.Dataset.Detachments ?? [])
-        {
-            var renamed = current?.Detachments?.FirstOrDefault(d => d.Faction == detachment.Faction && d.Id.Length > 0 && d.Id == detachment.Id && d.Name != detachment.Name);
-            if (renamed != null) changes.Add($"{detachment.Faction}: detachment renamed {renamed.Name} → {detachment.Name}; saved selections retain their source identity.");
-            var previous = current?.Detachments?.FirstOrDefault(d => UnitIdentity.Normalize(d.Faction) == UnitIdentity.Normalize(detachment.Faction) && UnitIdentity.Normalize(d.Name) == UnitIdentity.Normalize(detachment.Name));
-            if (previous == null || previous.Cost != detachment.Cost || !previous.DispositionOptions.SequenceEqual(detachment.DispositionOptions))
-                changes.Add($"{detachment.Faction} / {detachment.Name}: {(previous == null ? "detachment added" : "detachment updated")} · Cost: {detachment.Cost} · Dispositions: {detachment.DispositionLabel}.");
-        }
-        static string Key(ReferenceCard c) => string.Join("|", new[] { c.Faction, c.Section, c.Detachment, c.Name }.Select(UnitIdentity.Normalize));
-        var cards = (current?.ReferenceCards ?? []).GroupBy(Key).ToDictionary(g => g.Key, g => g.Last());
-        foreach (var card in merged.Dataset.ReferenceCards ?? [])
-        {
-            cards.TryGetValue(Key(card), out var previous);
-            if (previous == null || previous.Text != card.Text || previous.Cost != card.Cost || previous.IsUpgrade != card.IsUpgrade)
-                changes.Add($"{card.Faction} / {card.Detachment} / {card.Section}: {card.Name} {(previous == null ? "added" : "updated")}.");
-            if (previous?.Details?.Status != card.Details?.Status && card.Details?.Status == "Stale")
-                changes.Add($"{card.Faction} / {card.Detachment}: {card.Name} retained as a previous reference; current rules need verification.");
-        }
-        var retainedCards = (merged.Dataset.ReferenceCards ?? []).Select(Key).ToHashSet();
-        foreach (var card in cards.Values.Where(c => !retainedCards.Contains(Key(c))))
-            changes.Add($"{card.Faction} / {card.Detachment} / {card.Section}: {card.Name} removed by this update.");
-        foreach (var detachment in current?.Detachments ?? [])
-            if (!(merged.Dataset.Detachments ?? []).Any(d => UnitIdentity.Normalize(d.Faction) == UnitIdentity.Normalize(detachment.Faction)
-                && (detachment.Id.Length > 0 && d.Id == detachment.Id || UnitIdentity.Normalize(d.Name) == UnitIdentity.Normalize(detachment.Name))))
-                changes.Add($"{detachment.Faction} / {detachment.Name}: detachment {(DetachmentLifecycle.IsObsolete(merged.Dataset, detachment.Faction, detachment.Name) ? "marked obsolete" : "removed")}; existing army selections will be reported for review.");
         cancellation.ThrowIfCancellationRequested();
         progress?.Report("Preparing changes · Checking saved armies…");
-        var impacts = repository.LoadArmies().Select(a => { cancellation.ThrowIfCancellationRequested(); return new ArmyImpact(a.Name, ArmyCalculator.Calculate(a, current), ArmyCalculator.Calculate(a, merged.Dataset), a.Limit); })
-            .Where(a => a.Before.Total != a.After.Total || !a.Before.Issues.SequenceEqual(a.After.Issues)).ToList();
+        var armies = repository.LoadArmies();
         var unitWarnings = incoming.Units.SelectMany(u => (u.Profile?.Warnings ?? []).Select(w => u.Name + ": " + w)
             .Concat(u.PointsWarning.Length > 0 ? [u.Name + ": " + u.PointsWarning] : [])
             .Concat(u.AlliedPointsWarning.Length > 0 ? [u.Name + ": " + u.AlliedPointsWarning] : []));
         var stratagems = StratagemImportSummary.Create(incoming, merged.Dataset, layer);
-        return new(merged.Dataset, snapshot, prices, changes, (warnings ?? []).Concat(merged.Warnings).Concat(unitWarnings)
+        var allWarnings = (warnings ?? []).Concat(merged.Warnings).Concat(unitWarnings)
             .Concat(stratagems.Warnings).Concat(merged.ReferenceChanges.Where(c => c.Status is "Conflict" or "Unresolved")
-                .Select(c => $"{c.Faction} / {c.Detachment} / {c.Name}: {c.Status}. {c.Message}")).Distinct().ToList(), impacts)
-            { BaseRevision = loaded.Revision, Stratagems = stratagems, ReferenceChanges = merged.ReferenceChanges, IncomingSource = incoming.Source,
-                ReferenceConflicts = merged.ReferenceConflicts, ImportRequest = request,
-                ReferenceResolutions = merged.ReferenceResolutions };
+                .Select(c => $"{c.Faction} / {c.Detachment} / {c.Name}: {c.Status}. {c.Message}")).Distinct().ToList();
+        return LibraryReview.Create(loaded, merged.Dataset, armies, allWarnings, ReferencesToCheck(merged), incoming.Source, cancellation) with
+        {
+            Stratagems = stratagems, ReferenceChanges = merged.ReferenceChanges, ReferenceConflicts = merged.ReferenceConflicts,
+            ImportRequest = request, ReferenceResolutions = merged.ReferenceResolutions
+        };
+    }
+    // Core merges without the bundled evidence. A corrected unit needs it stored, because recovery leaves that unit alone.
+    private static Dataset StoreErrataEvidence(Dataset data) => data.Errata == null ? data
+        : OfficialErrata.Reapply(data, data.Errata, DataPackageUpdate.WithEvidence);
+    private LibraryPreview PrepareDataPackage(DataPackageDocument document, List<string> warnings, IProgress<string>? progress, CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        progress?.Report("Preparing changes · Comparing with your library…");
+        var loaded = repository.LoadLibrary();
+        var current = loaded.Dataset ?? throw new InvalidDataException("Load a unit library before importing a GrimList data package.");
+        var release = document.Release;
+        // The same order as Sync data, without its online Stratagems.
+        var composed = DataPackageUpdate.Compose(OfficialErrata.Remove(current), release, "Imported GrimList data package", cancellation, DataPackageUpdate.InstalledRevision(current));
+        var errata = DataPackageUpdate.ComposeErrata(composed.Dataset, current, release, cancellation);
+        var checklist = DataPackageUpdate.ComposeChecklist(errata.Dataset, release, cancellation);
+        var changes = composed.Changes + errata.Changes + checklist.Changes;
+        // The checklist changes no rule, so it cannot affect an army.
+        IReadOnlyList<ArmyList> armies = composed.Changes + errata.Changes == 0 ? [] : repository.LoadArmies();
+        // Advanced shows warnings only. One line stands for the open entries, which can be hundreds.
+        if (checklist.NeedsCheck.Count > 0) warnings = [$"Official changes: {checklist.NeedsCheck.Count:N0} entries need a check, because their wording is not installed or they match no installed rule.", .. warnings];
+        // Without a change to review there is nothing to save, so the review shows the installed library.
+        return LibraryReview.Create(loaded, changes == 0 ? current : checklist.Dataset, armies, [.. composed.Warnings, .. errata.Warnings, .. warnings],
+            [.. composed.NeedsCheck, .. errata.NeedsCheck, .. checklist.NeedsCheck], release.Source, cancellation) with
+        {
+            HasApplicableChanges = changes > 0,
+            // The Android review can ask to prepare again with another reference preference.
+            ImportRequest = new(document, ImportLayer.Points, false, warnings, null)
+        };
+    }
+    private static List<ReviewItem> ReferencesToCheck(ImportPreview merged)
+    {
+        var open = merged.ReferenceChanges.Where(c => c.Status is "Conflict" or "Unresolved").ToList();
+        if (open.Count == 0) return [];
+        var sections = merged.ReferenceConflicts.Select(c => c.Incoming).Concat(merged.Dataset.ReferenceCards ?? [])
+            .Where(c => c.Details?.Id.Length > 0).GroupBy(c => c.Details!.Id).ToDictionary(g => g.Key, g => g.First().Section);
+        return open.Select(c => new ReviewItem(ReviewKinds.ForSection(sections.GetValueOrDefault(c.Id, "")), c.Faction, c.Name,
+            $"{(c.Detachment.Length > 0 ? c.Detachment + ": " : "")}{c.Status}. {c.Message}")).ToList();
     }
     public Task<LibraryPreview> PrepareAsync(Dataset incoming, ImportLayer layer, bool completeFactions = false,
         IEnumerable<string>? warnings = null, CancellationToken cancellation = default, IProgress<string>? progress = null,
@@ -379,6 +353,72 @@ public sealed class LibraryWorkflow(IArmyRepository repository, IPdfTextExtracto
         return resolved;
     }, cancellation);
 
+    /// <summary>
+    /// Reviews replacing the whole library with a stored version. Apply saves it as a new
+    /// version, so the restore can itself be undone. Never merges and deletes nothing.
+    /// </summary>
+    public Task<LibraryPreview> PrepareRestoreAsync(string id, CancellationToken cancellation = default) => Task.Run(() =>
+    {
+        // Loaded first: the review is refused if the library changes from here on.
+        var loaded = repository.LoadLibrary();
+        var current = loaded.Dataset ?? throw new InvalidDataException("Load a unit library before restoring an earlier version.");
+        cancellation.ThrowIfCancellationRequested();
+        var stored = repository.LoadLibraryVersion(id) ?? throw new InvalidDataException("This library version is no longer available.");
+        if (stored.Game != current.Game) throw new InvalidDataException("This version belongs to a different game and cannot replace the installed library.");
+        if (stored.Source.Edition != current.Source.Edition)
+            throw new InvalidDataException("This version belongs to a different edition and cannot replace the installed library.");
+        cancellation.ThrowIfCancellationRequested();
+        var armies = repository.LoadArmies();
+        // The same normalization as Apply, so the review shows exactly what is saved.
+        var restored = ReferenceData.Normalize(LeaderRules.ImportRules(KeepUnitIdentities(stored, current)));
+        restored.Validate();
+        cancellation.ThrowIfCancellationRequested();
+        if (ContentHash(restored) == ContentHash(current))
+            return LibraryReview.Create(loaded, current, [], ["This version has the same content as the installed library."], [], stored.Source, cancellation)
+                with { HasApplicableChanges = false };
+        return LibraryReview.Create(loaded, restored, armies, [], [], stored.Source, cancellation);
+    }, cancellation);
+
+    // Roster entries were moved to the installed library's unit keys. An older version may
+    // know the same unit only by its name or an earlier ID, so give it the newer keys as aliases.
+    private static Dataset KeepUnitIdentities(Dataset stored, Dataset current)
+    {
+        var used = stored.Units.SelectMany(u => new[] { u.Key, u.NameKey }.Concat(u.Aliases ?? [])).Select(UnitIdentity.Normalize).ToHashSet();
+        var added = current.Units.Select(unit =>
+            {
+                string[] keys = [unit.Key, unit.NameKey, .. unit.Aliases ?? []];
+                // Catalogue aliases carry rule meaning and are never roster keys.
+                return (Match: keys.Select(stored.FindUnit).FirstOrDefault(u => u != null),
+                    Keys: keys.Where(k => !k.StartsWith("bsdata:", StringComparison.Ordinal) && !used.Contains(UnitIdentity.Normalize(k)))
+                        .DistinctBy(UnitIdentity.Normalize).ToList());
+            })
+            .Where(u => u.Match != null && u.Keys.Count > 0).GroupBy(u => u.Match!.Key)
+            // Two installed units that fit one stored unit are ambiguous; never guess.
+            .Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single().Keys);
+        return added.Count == 0 ? stored : stored with
+        {
+            Units = stored.Units.Select(u => added.TryGetValue(u.Key, out var keys) ? u with { Aliases = [.. u.Aliases ?? [], .. keys] } : u).ToList()
+        };
+    }
+
+    // Import times differ between two copies of the same library, so they are not content.
+    private static readonly JsonSerializerOptions ContentJson = new(DataJson.Options)
+    {
+        WriteIndented = false,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { type =>
+        {
+            if (type.Type != typeof(SourceInfo)) return;
+            foreach (var property in type.Properties.Where(p => p.Name == nameof(SourceInfo.ImportedAt))) property.ShouldSerialize = (_, _) => false;
+        } } }
+    };
+    private static string ContentHash(Dataset data)
+    {
+        // Streamed, because a complete library is large.
+        using var hash = SHA256.Create();
+        using (var output = new CryptoStream(Stream.Null, hash, CryptoStreamMode.Write)) JsonSerializer.Serialize(output, data, ContentJson);
+        return Convert.ToHexString(hash.Hash!);
+    }
+
     public void Apply(LibraryPreview preview)
     {
         if (!preview.HasApplicableChanges) throw new InvalidDataException("The reviewed update has no applicable changes.");
@@ -387,7 +427,11 @@ public sealed class LibraryWorkflow(IArmyRepository repository, IPdfTextExtracto
         try
         {
             repository.ApplyPreparedImport(preview.Dataset, preview.BaseSnapshot.Length == 0 ? null : preview.BaseSnapshot, preview.BaseRevision,
-                loaded => lease = ImportProjection.Prepare(repository, loaded, libraryVariant));
+                loaded =>
+                {
+                    lease = ImportProjection.Prepare(repository, loaded, libraryVariant);
+                    DatasheetCredit.Record(repository, loaded);
+                });
         }
         finally { lease?.Dispose(); }
     }
@@ -409,6 +453,9 @@ public sealed class LibraryWorkflow(IArmyRepository repository, IPdfTextExtracto
     { cancellation.ThrowIfCancellationRequested(); Apply(preview); }, cancellation);
     public List<PricingRepairRow> ScanPrices() => repository.LoadDataset() is { } data ? PricingRepair.Scan(data) : [];
     public Task<PricingRepairPreview> PreviewRepairAsync(Dataset incoming, CancellationToken cancellation = default) => Task.Run(() =>
-        PricingRepair.Preview(repository.LoadDataset() ?? throw new InvalidDataException("Import a library first."), incoming, cancellation), cancellation);
+    {
+        var preview = PricingRepair.Preview(repository.LoadDataset() ?? throw new InvalidDataException("Import a library first."), incoming, cancellation);
+        return preview with { Dataset = StoreErrataEvidence(preview.Dataset) };
+    }, cancellation);
     public string ApplyRepair(PricingRepairPreview preview) => PricingRepairService.Apply(repository, preview);
 }

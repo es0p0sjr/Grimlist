@@ -13,7 +13,7 @@ public sealed partial class MainPage
         List<ReferenceCard> Enhancements, List<EquipmentSection> Equipment,
         List<LoadoutCard> LoadoutCards, List<EffectiveWeapon> Weapons, List<AbilityProfile> Abilities, string EquipmentSummary,
         string FeelNoPain, List<AttachedEffect> Effects, List<RuleDefinition> KeywordRules, EffectiveUnitState? EffectiveState = null, string WarlordReason = "",
-        EnhancementPresentation? EnhancementSummary = null);
+        EnhancementPresentation? EnhancementSummary = null, IReadOnlyList<OfficialNoticeLine>? OfficialNotice = null);
     private UnitView? PrepareUnit(ArmySession s)
     {
         var entry = previewKey.Length == 0 ? s.SelectedEntry : null;
@@ -51,7 +51,8 @@ public sealed partial class MainPage
             abilities, summary,
             DatasheetStats.FeelNoPainLabel(DatasheetStats.FeelNoPain(s.Army, s.Dataset, unit, entry)), effects, keywordRules, effectiveState,
             entry == null || playMode ? "" : WarlordRules.RestrictionReason(s.Army, entry, s.Dataset),
-            entry == null || s.Dataset == null ? null : EnhancementPresentation.Prepare(s.Army, s.Dataset, entry.Id, false));
+            entry == null || s.Dataset == null ? null : EnhancementPresentation.Prepare(s.Army, s.Dataset, entry.Id, false),
+            OfficialNotices.UnitLines(s.Dataset, unit));
     }
     private void RenderUnit()
     {
@@ -126,6 +127,12 @@ public sealed partial class MainPage
     {
         var entry = view.Entry;
         var baseProfile = view.EffectiveState?.BaseUnit.Profile ?? Session.Dataset?.FindUnit(view.Unit.Key)?.Profile;
+        var effectWarnings = OfficialNotices.EffectWarnings(view.Unit);
+        UpdateDatasheetRegion(body, "official-changes", new { view.OfficialNotice, effectWarnings }, target =>
+        {
+            if (view.OfficialNotice is { Count: > 0 } notices) target.Add(Ui.Notices(notices));
+            foreach (var warning in effectWarnings) target.Add(Ui.Text(warning, 14, true, Ui.Notice));
+        });
         UpdateRegion(body, "roster-choices", Session.Mutation.Version, target =>
         {
             if (entry == null) return;
@@ -147,7 +154,7 @@ public sealed partial class MainPage
                     var value = option.Length == 0 ? null : option;
                     var invalid = Session.InvalidEnhancements(Session.ProposeChoice(entry.Id, group.Id, value));
                     if (invalid.Count > 0 && !await DisplayAlertAsync("Change " + group.Name + "?", "This makes these enhancements unavailable:\n"
-                        + string.Join("\n", invalid.Select(e => e.Name + " — " + e.Enhancement!.Name)) + "\n\nRemove them and apply the choice?", "Remove and change", "Cancel"))
+                        + string.Join("\n", invalid.Select(e => e.Name + " — " + Enhancements.ShownName(Session.Army, Session.Dataset, e.Enhancement!))) + "\n\nRemove them and apply the choice?", "Remove and change", "Cancel"))
                     { resetting = true; picker.SelectedIndex = options.FindIndex(o => o.Id == (entry.Choices?.FirstOrDefault(c => c.GroupId == group.Id)?.OptionId ?? "")); resetting = false; return; }
                     await Session.RunAsync(s => s.SelectChoice(entry.Id, group.Id, value, invalid.Count > 0));
                     });
@@ -238,7 +245,7 @@ public sealed partial class MainPage
         {
             target.Add(Ui.Section("ABILITIES", Accent));
             foreach (var ability in view.Abilities)
-                target.Add(Ui.Fold(ability.Name, () => Ui.Text(ability.Text, 15), Ui.Surface, ability.Section));
+                target.Add(Ui.Fold(ability.Name, () => Ui.Text(ability.DisplayText, 15), Ui.Surface, ability.Section));
 
         }, static (a, b) => PresentationEquality.Sequence(a, b));
         UpdateDatasheetRegion(body, "effects", view.Effects, target =>
@@ -246,7 +253,7 @@ public sealed partial class MainPage
             if (view.Effects.Count > 0)
             {
                 target.Add(Ui.Section("ATTACHED UNIT EFFECTS", Accent));
-                foreach (var effect in view.Effects) target.Add(Ui.Fold(effect.Ability.Name, () => Ui.Text(effect.Ability.Text, 15), Ui.Surface, effect.Source));
+                foreach (var effect in view.Effects) target.Add(Ui.Fold(effect.Ability.Name, () => Ui.Text(effect.Ability.DisplayText, 15), Ui.Surface, effect.Source));
             }
 
         });
@@ -263,11 +270,11 @@ public sealed partial class MainPage
             }
 
         }, static (a, b) => PresentationEquality.Sequence(a, b));
-        UpdateDatasheetRegion(body, "static", new { view.Unit.Key, view.Unit.Profile?.Keywords, view.Unit.Profile?.Warnings }, target =>
+        UpdateDatasheetRegion(body, "static", new { view.Unit.Key, view.Unit.Profile?.Keywords, view.Unit.Profile?.Warnings, Models = EffectiveDatasheetDisplay.ModelKeywords(view.Unit.Profile) }, target =>
         {
             if (view.Unit.Profile?.Keywords is { Count: > 0 } keywords)
-            { target.Add(Ui.Section("UNIT KEYWORDS", Accent)); target.Add(Ui.Card(Ui.Text(string.Join(" · ", keywords), 12, colour: Ui.Muted))); }
-            foreach (var warning in view.Unit.Profile?.Warnings ?? []) target.Add(Ui.Text(warning, 12, colour: Ui.Muted));
+            { target.Add(Ui.Section("UNIT KEYWORDS", Accent)); target.Add(Ui.Card(Ui.Text(string.Join("\n", EffectiveDatasheetDisplay.ModelKeywords(view.Unit.Profile).Prepend(string.Join(" · ", keywords))), 12, colour: Ui.Muted))); }
+            foreach (var warning in (view.Unit.Profile?.Warnings ?? []).Except(effectWarnings)) target.Add(Ui.Text(warning, 12, colour: Ui.Muted));
         });
 
     }

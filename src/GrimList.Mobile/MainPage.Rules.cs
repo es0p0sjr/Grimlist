@@ -1,3 +1,4 @@
+using GrimList.Application;
 using GrimList.Core;
 using Microsoft.Maui.Controls;
 
@@ -41,9 +42,11 @@ public sealed partial class MainPage
         foreach (var name in DetachmentRules.Selected(Session.Army))
         {
             var details = new VerticalStackLayout { Spacing = 8 };
+            var definition = DetachmentRules.Find(Session.Army, name, Session.Dataset);
+            if (OfficialNotices.DetachmentLines(Session.Dataset, definition) is { Count: > 0 } notices) details.Add(Ui.Notices(notices));
             foreach (var card in references.Where(c => c.Detachment == name && !IsStratagem(c) && !IsEnhancement(c))) details.Add(Reference(card));
             if (!playMode) details.Add(Action("Remove detachment", () => Session.RunAsync(s => s.RemoveDetachment(name)), "remove-detachment-" + name, Ui.Surface));
-            body.Add(Ui.Fold(name, () => details, Accent, DetachmentRules.Find(Session.Army, name, Session.Dataset)?.Cost ?? ""));
+            body.Add(Ui.Fold(name, () => details, Accent, definition?.Cost ?? ""));
         }
         if (!playMode)
         {
@@ -98,14 +101,14 @@ public sealed partial class MainPage
                 .Where(d => DetachmentRules.Contains(Session.Army, d.Detachment, Session.Dataset)))
                 body.Add(Ui.Text($"{coverage.Detachment}: {coverage.StratagemCount} current cards · coverage {coverage.Coverage}. " + string.Join(" ", coverage.Missing), 13, colour: Ui.Muted));
         foreach (var detachment in ArmyReferences.MissingStratagemDetachments(Session.Army, Session.Dataset))
-            body.Add(Ui.Text(detachment + ": no verified current stratagems available. Use Update data or import a current rules reference for this edition.", 14, colour: Ui.Muted));
+            body.Add(Ui.Text(detachment + ": no verified current stratagems available. Use Sync data or import a current rules reference for this edition.", 14, colour: Ui.Muted));
         foreach (var card in references.Where(c => IsStratagem(c) && !ArmyReferences.IsCore(c))) body.Add(Reference(card));
         var previous = ArmyReferences.PreviousForArmy(Session.Army, Session.Dataset);
         var expandedPrevious = ExpandedReferences();
         if (previous.Count > 0)
             body.Add(Ui.Fold($"Previous references ({previous.Count}) — not verified for current rules", () => {
                 var stored = new VerticalStackLayout { Spacing = 8 };
-                stored.Add(Ui.Text("These stored cards may belong to an earlier codex. Use Update data to check for current replacements.", 14));
+                stored.Add(Ui.Text("These stored cards may belong to an earlier codex. Use Sync data to check for current replacements.", 14));
                 foreach (var card in previous) stored.Add(Reference(card));
                 return stored;
             }, Ui.Muted, expanded: expandedPrevious.Contains("previous-stratagems"), toggled: open => {
@@ -128,7 +131,7 @@ public sealed partial class MainPage
         var colour = !IsStratagem(card) ? Accent : Color.FromArgb(turn switch
         { StratagemTurn.Either => "#276442", StratagemTurn.Yours => "#245C91", StratagemTurn.Opponents => "#913E43", _ => "#485154" });
         var timing = turn switch { StratagemTurn.Either => "Either turn", StratagemTurn.Yours => "Your turn", StratagemTurn.Opponents => "Opponent's turn", _ => "See timing below" };
-        return Ui.Fold(card.Name + (card.Cost.Length > 0 ? "  ·  " + card.Cost : ""), () => Ui.Text(card.DisplayText, 15), colour,
+        return Ui.Fold(card.Name + (card.Cost.Length > 0 ? "  ·  " + card.Cost : ""), () => Ui.WithNotice(OfficialNotices.CardLines(Session.Dataset, card), Ui.Text(card.DisplayText, 15)), colour,
             IsStratagem(card) ? (card.Detachment.Length > 0 ? card.Detachment + " · " : "") + timing : card.Detachment,
             expanded: expanded.Contains(key), toggled: open => { if (open) expanded.Add(key); else expanded.Remove(key); });
     }

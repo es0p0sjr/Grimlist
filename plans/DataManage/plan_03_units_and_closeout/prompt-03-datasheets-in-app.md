@@ -20,6 +20,7 @@ These facts, decisions and contracts are authoritative for this step.
 
 - **Publishing block:** the 40kdc-data licence does not name `data/core`. Build and test locally only. Nothing that contains 40kdc unit data may be published, embedded in the app, or put in a release until the maintainer confirms the licence and the user says so. The user contacts the maintainer.
 - Contract **C12** (`Datasheets` section, only in a units package): `Source` (`Name` `40kdc-data`, `Version`, `Commit`, `Url`, `Attribution`), `Units`, `Differences`. Unit row: `Id` (installed ID, or a new stable ID), `SourceId`, `OfficialId`, `Faction`, `Name`, `New`, `Characteristics`, `Weapons` (fields of `WeaponProfile`, with the installed `SourceId` when matched), `Keywords`, `AbilityNames`, and for new units official `Options` and `PointsSource`. No ability or rules text.
+- **C12 addition (user decision, step 02):** optional `Models` on a unit row, a list of `Name` and `Characteristics`, for units whose models have different statlines; `Characteristics` is then null. Exact rules: `GrimList.DataLibrary/FORMAT.md`, "Datasheets". Values that a row does not name stay installed: match `Weapons` by `SourceId` and `Models` by name, and keep all others, other characteristics and `SourceCategories`. A single `Characteristics` applies to the unit and to all its models. `Differences` rows have `Id`, `Field`, `Installed`, `Source`, `Applied`, `Reason`.
 - Contract **C13**: `Core/DatasheetUpdate.cs`: `static Dataset Apply(Dataset current, DatasheetSection section, out List<ReviewCostIssue> issues)`, plus optional `SourceInfo? StatsSource` on `UnitDefinition` (`JsonIgnore` when null). Reuse the issue type of `OfficialCosts`.
 - **Do not change `ProfileSource`**: recovery data is matched by its content hash. Record the new origin in `StatsSource`.
 - Keep `Id`, `Aliases`, `Loadout`, `AttachmentRules`, `Associations`, `Semantics`, ability texts, `WargearCosts`, `ModelCosts` and `MaxCopies` of matched units. Replace only characteristics, weapon profiles and keywords.
@@ -38,6 +39,7 @@ These facts, decisions and contracts are authoritative for this step.
 - `src/GrimList.Core/Models.cs`, `src/GrimList.Core/DatasetMerge.cs`: units.
 - `src/GrimList.Application/EffectiveDatasheetRecovery.cs`, `src/GrimList.Application/WeaponMetadataRecovery.cs`: startup recovery that could change values back.
 - `src/GrimList.Core/Loadouts.cs`: how options refer to weapons.
+- `GrimList.DataLibrary/FORMAT.md`: only the "Datasheets" section.
 
 ## 4. Preconditions
 
@@ -55,7 +57,7 @@ These facts, decisions and contracts are authoritative for this step.
 2. Add C13. Refuse, and list, a unit whose installed identity no longer fits, instead of updating it.
 3. Compose units first in sync and in Advanced local import, so the user can review the file before anything is published.
 4. Make recovery respect `StatsSource`. Bump the matching recovery contract.
-5. Add `tests/GrimList.Tests/DatasheetPackageChecks.cs`, flag `--datasheet-package-only`: matched update, new unit, kept official datasheet, kept options and attachments, missing wording, empty price stays unknown, reopen, later local import then sync, undo/redo on a roster with an updated unit, and an old snapshot.
+5. Add `tests/GrimList.Tests/DatasheetPackageChecks.cs`, flag `--datasheet-package-only`: matched update, a unit with several statlines, unlisted weapons and models that stay, new unit, kept official datasheet, kept options and attachments, missing wording, empty price stays unknown, reopen, later local import then sync, undo/redo on a roster with an updated unit, and an old snapshot.
 6. Use invented packages. Do not copy 40kdc data into `tests/`.
 
 ## 7. Focused verification

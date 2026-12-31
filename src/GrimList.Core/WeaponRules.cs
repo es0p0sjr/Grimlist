@@ -107,7 +107,8 @@ public static class WeaponRules
 
 public static partial class EffectiveDatasheets
 {
-    private static IEnumerable<DatasheetModifier> RosterWeaponModifiers(ArmyList army, ArmyEntry entry, Dataset? data, UnitDefinition unit)
+    // The army and detachment rules that can change this unit.
+    private static IEnumerable<ReferenceCard> RosterRules(ArmyList army, Dataset? data, UnitDefinition unit)
     {
         foreach (var card in ArmyReferences.ForArmy(army, data).Where(c => c.Section is "Detachments" or "Army Rules"))
         {
@@ -115,6 +116,13 @@ public static partial class EffectiveDatasheets
             if (!ArmyReferences.IsCore(card) && Key(card.Faction) != Key(unit.Faction)) continue;
             if (card.Section == "Detachments" && !(card.Details?.Detachments ?? [new(card.Detachment)])
                 .Any(d => DetachmentRules.Contains(army, d.Name, data) && DetachmentRules.Find(army, d.Name, data) != null)) continue;
+            yield return card;
+        }
+    }
+    private static IEnumerable<DatasheetModifier> RosterWeaponModifiers(ArmyList army, ArmyEntry entry, Dataset? data, UnitDefinition unit)
+    {
+        foreach (var card in RosterRules(army, data, unit))
+        {
             var scope = "reference/" + ReferenceModel.LogicalKey(card) + "/";
             foreach (var modifier in CompiledRuleText.ForCard(card, rosterRule: true))
                 yield return modifier with { Id = scope + modifier.Id };

@@ -186,14 +186,15 @@ public sealed partial class FactionLibrary
         var metadata = scopes.ToDictionary(k => k, k => ContentHash(MetadataFor(data, k)));
         var rules = shards.ToDictionary(p => p.Key, p => ContentHash(p.Value with {
             Units = data.Units.Where(u => Key(u.Faction) == p.Key).Select(u => u with {
-                ProfileSource = SemanticSource(u.ProfileSource), PointsSource = SemanticSource(u.PointsSource) }).ToList(),
+                ProfileSource = SemanticSource(u.ProfileSource), PointsSource = SemanticSource(u.PointsSource), StatsSource = SemanticSource(u.StatsSource) }).ToList(),
             Cards = p.Value.Cards // Card provenance bindings are tracked separately below.
         }));
         foreach (var key in rules.Keys.ToArray()) rules[key] = Hash(rules[key] + ContentHash(bindings[key].Cards
             .Select(c => SemanticSource(c.Source == null ? null : sources[c.Source.Value])).ToArray()));
         var global = ContentHash(data with { Source = SemanticSource(data.Source)!, Units = [], ReferenceCards = [],
-            Detachments = null, FactionContexts = null, DetachmentSources = null, ReferenceCoverage = null, RulesPacks = null });
-        manifest = new(version, loaded.Revision!, data with { Units = [], ReferenceCards = [], IsScoped = true }, factions, data.Units.Count,
+            Detachments = null, FactionContexts = null, DetachmentSources = null, ReferenceCoverage = null, RulesPacks = null, OfficialChanges = null, Errata = null });
+        manifest = new(version, loaded.Revision!, data with { Units = [], ReferenceCards = [], IsScoped = true,
+            Errata = data.Errata == null ? null : ErrataFor(data.Errata, _ => true) }, factions, data.Units.Count,
             identities, dependencies, bindings, sources, "", metadata, rules, global);
         views.Clear(); loadedParts.Clear(); summaryRevisions.Clear(); fallback = null; sharedAbilities = null;
         try
@@ -283,6 +284,8 @@ public sealed partial class FactionLibrary
                     .Select(u => u.First with { ProfileSource = Source(u.Second.ProfileSource), PointsSource = Source(u.Second.PointsSource) }).ToList(),
                 ReferenceCards = parts.SelectMany(p => p.Part.Cards.Zip(p.Binding.Cards)).OrderBy(c => c.Second.Position)
                     .Select(c => c.First with { Source = Source(c.Second.Source) }).ToList(),
+                OfficialChanges = Header.OfficialChanges?.Where(c => keys.Contains(Key(c.Faction))).ToList(),
+                Errata = Header.Errata == null ? null : ErrataFor(Header.Errata, keys.Contains),
                 SharedAbilities = sharedAbilities
             };
             // Retain at most two recent views. Current callers may still own their

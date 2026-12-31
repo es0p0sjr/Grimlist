@@ -52,10 +52,22 @@ There is no formatter or linter, so match the surrounding file.
 ## Library data
 
 - Every import goes through `LibraryWorkflow` preview and apply. The packaged catalogue at startup is the only exception.
-- Keep provenance per item: `PointsSource`, `ProfileSource` and card sources are separate.
+- Keep provenance per item: `PointsSource`, `ProfileSource`, `StatsSource`, `CostSource` and card sources are separate. Never change `ProfileSource` to record package values.
+- Show ability text through `AbilityProfile.DisplayText`, so that missing wording is named and never looks like an empty rule.
+- Official detachment and enhancement costs beat catalogue costs, and the newer official date wins. Call `OfficialCosts.Preserve` in any new path that replaces detachments or enhancement cards, before normalization, which compares costs. Never change `Source` to record a cost.
+- Call `OfficialChanges.Preserve` in any new path that builds a `Dataset` from another one. Never store a checklist status, and keep the warning when a match is not proved.
+- Run any new path that merges, repairs or replaces library data through `OfficialErrata.Keep`, or `Remove` and `Reapply`, with `DataPackageUpdate.WithEvidence`. Never change library data while the errata are in it.
+- Add an entry to `src/GrimList.Core/Resources/bundled-entries-11.json` only when the official pages list it, the user approved its text, and neither a unit upgrade nor an erratum gives it already. Then build a new data package, so it gets its official price.
+- Identify a reference card by `ReferenceCard.StoredName` and show `Name`, because an official erratum can rename it. Store an enhancement choice with `Enhancements.Selection` and show it with `Enhancements.ShownName`.
+- Before you add a missing enhancement, look for it in `UnitDefinition.DetachmentCosts`. The library stores the detachment upgrades of Epic Heroes there, with their text in `DatasheetSemantics.Abilities`. A card would be a second copy that nobody can choose.
+- Never write official wording to a log, a status or a test fixture.
+- Take notice and review text from `OfficialNotices` and `ReviewGroups`, so both apps say the same. A notice comes from the checklist or, for a copy without an entry, from the errata layer; never look either up in a frontend. Show a notice beside the rule; never hide or change the rule.
+- Show the 40kdc-data credit through `DatasheetCredit` on every screen that reviews or manages library data, and only when it is needed.
+- Check online sources only when the user presses a button. An offline or failed check must leave the library unchanged and say what was not checked.
+- Keep 40kdc-data unit data out of the app, its fixtures and every release while its [licence is open](data-and-storage.md#open-data-risks).
 - Match by stable ID or exact normalized name. Never guess a rename.
 - A partial import must not delete, retire or clear what it does not mention.
-- Only a complete, commit-pinned BSData download can retire a detachment.
+- Only a complete, commit-pinned BSData source marked authoritative can retire a detachment. The app no longer downloads one, and a local import keeps the installed scope.
 - `Stale` means an older readable reference. `Unresolved` means it could not be matched. Do not merge the two.
 - Partial rules packs must stay labelled partial.
 - An unsupported condition stays conditional and adds a warning. It must never grant eligibility or an effect.

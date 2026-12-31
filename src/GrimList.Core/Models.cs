@@ -13,8 +13,16 @@ public record WeaponProfile(string Name, string Type, string Range, string Attac
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SourceId = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<string>? SourceCategories = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? GrantedBy = null);
-public record ModelProfile(string Name, Dictionary<string, string> Characteristics);
-public record AbilityProfile(string Name, string Text, string Section = "Abilities");
+/// <summary>Keywords holds only those that this model has and the whole unit does not. No rule reads them; they are shown.</summary>
+public record ModelProfile(string Name, Dictionary<string, string> Characteristics,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<string>? Keywords = null);
+public record AbilityProfile(string Name, string Text, string Section = "Abilities")
+{
+    public const string MissingWording = "Wording unavailable";
+    /// <summary>What to show: a data package names abilities but never holds their text.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string DisplayText => string.IsNullOrWhiteSpace(Text) ? MissingWording : Text;
+}
 public record UnitProfile(Dictionary<string, string>? Characteristics = null, List<WeaponProfile>? Weapons = null, string Notes = "",
     List<string>? Keywords = null, List<AbilityProfile>? Abilities = null, List<ModelProfile>? Models = null, List<string>? Warnings = null, bool? MustBeWarlord = null,
     LoadoutDefinition? Loadout = null, AttachmentDefinition? AttachmentRules = null, AssociationDefinition? Associations = null,
@@ -24,10 +32,20 @@ public record ReferenceCard(string Faction, string Section, string Name, string 
     ReferenceDetails? Details = null, EnhancementCondition? Eligibility = null, List<DatasheetModifier>? Modifiers = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<WarlordRestriction>? WarlordRestrictions = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] EffectCondition? Applicability = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<WeaponProfile>? Weapons = null)
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<WeaponProfile>? Weapons = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SourceInfo? CostSource = null,
+    // The name in the source, only while an official erratum shows another one. Undo removes it.
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SourceName = null,
+    // The enhancement that officially replaced this one. The card stays readable for saved armies, but nobody can select it. Undo removes it.
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ReplacedBy = null,
+    // The official source that lists the detachment without this enhancement. The card stays readable for saved armies, but nobody can select it.
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SourceInfo? DelistedBy = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public string DisplayText => ReferenceModel.Description(this);
+    /// <summary>The name that identifies the card in sources and saved armies. Name is the one to show.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string StoredName => SourceName ?? Name;
 }
 public record SourceCost(string SelectionId, string TargetId, string Name, int Quantity, int Points, List<SourceCost>? Children = null);
 public record EquipmentCost(string OptionId, int? Points, string Warning = "", SourceCost? Source = null);
@@ -36,7 +54,8 @@ public record UnitDefinition(string Faction, string Name, List<PointOption> Opti
     string Id = "", List<string>? Aliases = null, SourceInfo? PointsSource = null, SourceInfo? ProfileSource = null, string PointsWarning = "", List<EquipmentCost>? WargearCosts = null,
     List<string>? RequiredDetachments = null, List<PointOption>? AlliedOptions = null, string AlliedPointsWarning = "",
     List<DetachmentUnitCost>? DetachmentCosts = null, string CopyCategory = "", List<EquipmentCost>? ModelCosts = null, UnitPriceFormula? PriceFormula = null,
-    List<ImportDiagnostic>? Diagnostics = null)
+    List<ImportDiagnostic>? Diagnostics = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SourceInfo? StatsSource = null)
 {
     public string NameKey => ImportedUnitFacts.For(this).NameKey;
     public string Key => string.IsNullOrWhiteSpace(Id) ? NameKey : Id;
@@ -78,7 +97,8 @@ public record DetachmentDefinition(string Faction, string Name, string Dispositi
     List<MusterNominationRule>? Nominations = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<WarlordRestriction>? WarlordRestrictions = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] EffectCondition? Applicability = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<DetachmentGroupLimit>? GroupLimits = null)
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<DetachmentGroupLimit>? GroupLimits = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SourceInfo? CostSource = null)
 {
     // Keep the singular field readable for existing libraries and exported JSON.
     [System.Text.Json.Serialization.JsonIgnore]
@@ -92,7 +112,9 @@ public record Dataset(SourceInfo Source, List<UnitDefinition> Units, string Game
     int SchemaVersion = 1, List<ReferenceCoverage>? ReferenceCoverage = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<FactionContext>? FactionContexts = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<RulesPack>? RulesPacks = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<DetachmentSourceScope>? DetachmentSources = null)
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<DetachmentSourceScope>? DetachmentSources = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OfficialChange>? OfficialChanges = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ErrataLayer? Errata = null)
 {
     // A scoped import can opt out of clearing points for units it does not list.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -136,6 +158,9 @@ public record Dataset(SourceInfo Source, List<UnitDefinition> Units, string Game
                 || detail.Status is not ("Active" or "Stale" or "Obsolete" or "Removed" or "Unresolved")
                 || detail.SourceId.Length == 0))
                 throw new InvalidDataException("Invalid canonical reference metadata: " + card.Name);
+        foreach (var source in (ReferenceCards ?? []).Select(c => c.CostSource).Concat((Detachments ?? []).Select(d => d.CostSource)).OfType<SourceInfo>().Distinct())
+            ValidateSource(source);
+        if (OfficialChanges != null) GrimList.Core.OfficialChanges.Validate(OfficialChanges);
         foreach (var coverage in ReferenceCoverage ?? []) ReferenceMerge.ValidateCoverage(coverage, coverage.Edition);
         if (Units.Select(u => u.Key).Distinct().Count() != Units.Count)
             throw new InvalidDataException("Duplicate unit names within a faction. Review the source before importing.");
@@ -154,6 +179,7 @@ public record Dataset(SourceInfo Source, List<UnitDefinition> Units, string Game
                 throw new InvalidDataException("Every unit needs a faction and name.");
             if (u.PointsSource != null) ValidateSource(u.PointsSource);
             if (u.ProfileSource != null) ValidateSource(u.ProfileSource);
+            if (u.StatsSource != null) ValidateSource(u.StatsSource);
             if (u.Profile?.Loadout is { } definition)
                 foreach (var adjustment in definition.Roles.SelectMany(r => (r.Minimum.Adjustments ?? []).Concat(r.Maximum.Adjustments ?? [])).Where(a => a.Query != null))
                 {
@@ -210,6 +236,7 @@ public record Dataset(SourceInfo Source, List<UnitDefinition> Units, string Game
                     throw new InvalidDataException($"Ambiguous unit name or alias: {alias}");
                 keys[normalized] = u.Key;
             }
+        OfficialErrata.Validate(this);
     }
     public static void ValidateSource(SourceInfo source)
     {
@@ -271,7 +298,8 @@ public static class ArmyCalculator
         {
             issues.AddRange(EffectiveDatasheets.ChoiceIssues(army, entry, dataset));
             var unit = MusterEffects.EffectiveUnit(army, entry, dataset);
-            issues.AddRange((unit?.Profile?.Warnings ?? []).Where(w => w.StartsWith("Conditional rules could not converge", StringComparison.Ordinal)).Select(w => entry.Name + ": " + w));
+            issues.AddRange((unit?.Profile?.Warnings ?? []).Where(w => w == DatasheetUpdate.NoOptionsWarning
+                || w.StartsWith("Conditional rules could not converge", StringComparison.Ordinal)).Select(w => entry.Name + ": " + w));
             var key = unit?.Key ?? entry.UnitKey;
             var nativeCopy = copies.GetValueOrDefault(key) + 1;
             var copy = unit?.CopyCategory is { Length: > 0 } category ? categoryCopies.GetValueOrDefault(UnitIdentity.Normalize(category)) + 1 : nativeCopy;

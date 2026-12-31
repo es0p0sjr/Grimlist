@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
-  <ItemGroup><InternalsVisibleTo Include="GrimList.Tests" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="GrimList.Tests" /><!-- The desktop assembly; only its smoke check may use internals. --><InternalsVisibleTo Include="GrimList" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../GrimList.Platform/GrimList.Platform.csproj" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="../../data/missions/11e/*-missions-2026-27.json" LogicalName="GrimList.Missions.%(Filename).json" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../GrimList.Persistence/GrimList.Persistence.csproj" /></ItemGroup>
@@ -8,6 +8,7 @@
   <ItemGroup><EmbeddedResource Include="Resources/included/*" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Resources/packaged/*" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Resources/updates/mfm-points.json" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Resources/updates/grimlist-data-11e.json" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Resources/updates/custodes-preview.json.gz" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Resources/updates/wahapedia-stratagems-2026-12-25.zip" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="../../tools/qr_reference/LICENSE.txt" LogicalName="GrimList.QrLicense.txt" /></ItemGroup>

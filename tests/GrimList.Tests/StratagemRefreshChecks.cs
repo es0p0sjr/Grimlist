@@ -1,4 +1,5 @@
-using System.Net;
+using System.IO.Compression;
+using System.Text;
 using System.Text.Json;
 using GrimList.Application;
 using GrimList.Core;
@@ -28,10 +29,129 @@ internal static class StratagemRefreshChecks
         Check(!result.HasConflicts, "Unexpected owner conflict");
         return catalogue with { ReferenceCards = result.Cards, ReferenceCoverage = result.Coverage };
     }
-    private sealed class Handler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) : HttpMessageHandler
-    { protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation) => send(request, cancellation); }
+    private sealed record Row(string Detachment, string DetachmentId, string Name, string Text = "Fixture effect.");
+    private static byte[] Export(string timestamp, params Row[] rows)
+    {
+        var id = 0;
+        string Line(string name, string faction, string detachment, string detachmentId, string type, string text)
+            => $"{++id:D9}|{name}|{faction}|{detachment}|{detachmentId}|{type}|1|{text}|\n";
+        var stratagems = "id|name|faction_id|detachment|detachment_id|type|cp_cost|description|\n"
+            + Line("Core card", "", "", "", "Core Stratagem", "Core effect.")
+            + string.Concat(rows.Select(r => Line(r.Name, "EX", r.Detachment, r.DetachmentId, r.Detachment + " - Strategic Ploy Stratagem", r.Text)));
+        using var output = new MemoryStream();
+        using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+            foreach (var (name, text) in new[] { ("Last_update.csv", "last_update|\n" + timestamp + "|\n"),
+                ("Factions.csv", "id|name|link|\nEX|Example|https://wahapedia.ru/wh40k11ed/factions/example/|\n"), ("Stratagems.csv", stratagems) })
+            {
+                using var entry = zip.CreateEntry(name).Open();
+                entry.Write(Encoding.UTF8.GetBytes(text));
+            }
+        return output.ToArray();
+    }
+    private const string OldExport = "2026-12-01 10:00:00", NewExport = "2026-12-20 10:00:00";
+    private static readonly Row FirstRow = new("First", "d1", "First card"), SecondRow = new("Second", "d2", "Second card"), ThirdRow = new("Third", "d3", "Third card");
+    private static Dataset WithThird(Dataset data) => data with { Detachments = data.Detachments!.Append(
+        new("Example", "Third", Cost: "1 DP", Source: CatalogueSource, Id: "three", FactionId: "faction")).ToList() };
+    private static ImportPreview Strict(byte[] export, Dataset current) => WahapediaStratagemExport.TryReadArchive(export, () => current, default)!;
+    private static StratagemSync Sync(byte[] export, Dataset current) => WahapediaStratagemExport.ReadForSync(export, current, default);
+    private static Dataset Install(Dataset current, ImportPreview import) => DatasetMerge.Prepare(current, import.Dataset, ImportLayer.Profiles).Dataset;
+    private static RulesPack Installed(Dataset data) => data.RulesPacks!.Single(p => p.Id == WahapediaStratagemExport.PackId);
+    private static ReferenceCard PackCard(Dataset data, string name) => data.ReferenceCards!.Single(c => c.Name == name && c.Section == "Stratagems");
+    private static void Rejects(string message, Action action)
+    {
+        try { action(); } catch (InvalidDataException error) { Check(error.Message.Contains(message), "Unexpected message: " + error.Message); return; }
+        throw new Exception("Accepted, expected: " + message);
+    }
+    private static void RunExport(Action<string, Action> test, string root)
+    {
+        test("Sync import fills a later detachment from the installed export and then has nothing left to do", () =>
+        {
+            var export = Export(OldExport, FirstRow, SecondRow, ThirdRow);
+            var installed = Install(Catalogue(), Strict(export, Catalogue()));
+            Check(Sync(export, installed) is { Import: null, NeedsCheck.Count: 0 }, "An installed export was offered again");
+            var extended = WithThird(installed);
+            Check(Installed(Strict(export, extended).Dataset).Revision == 1, "The manual import changed its installed-export result");
+            var sync = Sync(export, extended);
+            var updated = Install(extended, sync.Import!);
+            Check(sync.NeedsCheck.Count == 0 && Installed(updated).Revision == 2 && Installed(updated).Source == Installed(installed).Source, "Wrong revision or source");
+            Check(PackCard(updated, "Third card").Detachment == "Third" && PackCard(updated, "First card").Details!.Status == "Active", "Cards not installed");
+            Check(Sync(export, updated) is { Import: null, NeedsCheck.Count: 0 }, "The second run was not empty");
+        });
+        test("Sync import lists ambiguous and missing detachments, keeps their cards and source, and updates the rest", () =>
+        {
+            var current = WithThird(Catalogue());
+            current = Install(current, Strict(Export(OldExport, FirstRow, SecondRow, ThirdRow), current));
+            var old = Installed(current).Source;
+            var export = Export(NewExport, FirstRow with { Text = "New effect." }, SecondRow with { Text = "Wrong A." },
+                new("Second", "d9", "Another second", "Wrong B."));
+            Rejects("Ambiguous Wahapedia detachment: Example / Second", () => Strict(export, current));
+            Rejects("missing a previously updated scope: Example / Third", () => Strict(Export(NewExport, FirstRow, SecondRow), current));
+            var sync = Sync(export, current);
+            Check(sync.NeedsCheck.Select(i => (i.Kind, i.Faction, i.Name)).SequenceEqual([("Stratagems", "Example", "Second"), ("Stratagems", "Example", "Third")])
+                && sync.NeedsCheck.All(i => i.Detail.Contains("were kept")), "Wrong items listed");
+            using (var store = WindowsServices.OpenStore(Path.Combine(root, "stratagem-sync")))
+            {
+                store.ApplyImport(current);
+                var workflow = new LibraryWorkflow(store);
+                workflow.Apply(workflow.Prepare(sync.Import!.Dataset, ImportLayer.Profiles));
+            }
+            using var reopened = WindowsServices.OpenStore(Path.Combine(root, "stratagem-sync"));
+            var saved = reopened.LoadDataset()!;
+            var next = Installed(saved).Source;
+            Check(next.Version == NewExport && next != old, "The new export was not installed");
+            Check(PackCard(saved, "First card") is { } first && first.Source == next && first.Text == "New effect.", "A matched detachment was not updated");
+            foreach (var name in new[] { "Second card", "Third card" })
+                Check(PackCard(saved, name) is { } card && card.Source == old && card.Text == "Fixture effect." && card.Details!.Status == "Active", name + " lost its text or source");
+            Check(saved.ReferenceCards!.All(c => c.Name != "Another second"), "An ambiguous card was installed");
+            SourceInfo Coverage(string detachment) => saved.ReferenceCoverage!.Single(c => c.SourceId == "rules-pack:" + WahapediaStratagemExport.PackId && c.Detachment == detachment).Source!;
+            Check(Coverage("First") == next && Coverage("Third") == old, "Carried coverage claims the new export");
+            var repeated = Sync(export, saved);
+            Check(repeated.Import == null && repeated.NeedsCheck.Count == 2, "The second run was not empty");
+            // A second carry must still show the export the card came from.
+            var later = Install(saved, Sync(Export("2026-12-21 10:00:00", FirstRow with { Text = "Later." }, SecondRow with { Text = "Later." }), saved).Import!);
+            Check(PackCard(later, "Third card").Source == old && PackCard(later, "Second card").Text == "Later.", "Repeated carry lost its source");
+        });
+        test("Sync import adds what it can on a first install and lists detachments it cannot match", () =>
+        {
+            var sync = Sync(Export(OldExport, FirstRow), Catalogue());
+            var updated = Install(Catalogue(), sync.Import!);
+            Check(sync.NeedsCheck.Single() is { Name: "Second" } item && item.Detail.Contains("No Stratagems were added"), "Missing detachment not listed");
+            Check(PackCard(updated, "First card").Details!.Status == "Active" && Installed(updated).Coverage == "Partial", "Matched cards not installed");
+        });
+        test("Sync import ignores older exports and unchanged newer ones, and rejects a changed file under the same timestamp", () =>
+        {
+            var current = Install(Catalogue(), Strict(Export(NewExport, FirstRow, SecondRow), Catalogue()));
+            Check(Sync(Export(OldExport, FirstRow), current) is { Import: null, NeedsCheck.Count: 0 }, "An older export was offered");
+            Rejects("older than or differs", () => Strict(Export(OldExport, FirstRow, SecondRow), current));
+            Rejects("older than or differs", () => Sync(Export(NewExport, FirstRow, SecondRow with { Text = "Changed." }), current));
+            Check(Sync(Export("2026-12-21 10:00:00", FirstRow, SecondRow), current).Import == null, "Identical cards were offered as an update");
+            Check(Sync(Export("2026-12-21 10:00:00", FirstRow, SecondRow with { Text = "Changed." }), current).Import != null, "A newer card was missed");
+        });
+        test("Sync import replaces the cards of a detachment that the catalogue records as renamed", () =>
+        {
+            var current = Install(Catalogue(), Strict(Export(OldExport, FirstRow, SecondRow), Catalogue()));
+            current = current with { SchemaVersion = 4,
+                Detachments = current.Detachments!.Select(d => d.Name == "Second" ? d with { Name = "Renamed" } : d).ToList(),
+                DetachmentSources = [new("Example", "faction", CatalogueSource, [new("one", "First"), new("two", "Renamed", Aliases: ["Second"])], [])] };
+            var export = Export(NewExport, FirstRow, SecondRow with { Detachment = "Renamed", Text = "New effect." });
+            var sync = Sync(export, current);
+            var updated = Install(current, sync.Import!);
+            Check(sync.NeedsCheck.Count == 0 && PackCard(updated, "Second card") is { Detachment: "Renamed", Text: "New effect." }, "The old name kept outdated cards");
+            Check(Sync(export, updated) is { Import: null, NeedsCheck.Count: 0 }, "The second run was not empty");
+        });
+        test("Sync import keeps cards of a detachment that left the library without a recorded reason", () =>
+        {
+            var current = Install(Catalogue(), Strict(Export(OldExport, FirstRow, SecondRow), Catalogue()));
+            var old = Installed(current).Source;
+            current = current with { Detachments = current.Detachments!.Where(d => d.Name != "Second").ToList() };
+            var sync = Sync(Export(NewExport, FirstRow with { Text = "New effect." }, SecondRow with { Text = "New effect." }), current);
+            Check(sync.NeedsCheck.Single() is { Name: "Second" } item && item.Detail.Contains("not in the installed library"), "Lost detachment not listed");
+            Check(PackCard(Install(current, sync.Import!), "Second card").Source == old, "Cards of the lost detachment changed");
+        });
+    }
     public static void Run(Action<string, Action> test, string root)
     {
+        RunExport(test, root);
         var catalogue = Catalogue();
         var parsed = StratagemHtmlReader.Parse(Page(), catalogue, "Example", ReferenceSource);
         test("Bundled Custodes identity continues through the current HTML parser and reviewed apply", () =>
@@ -120,62 +240,20 @@ internal static class StratagemRefreshChecks
             Check(card.Text.Contains("2. First item.") && card.Text.Contains("5. Second item.") && card.Text.Contains("TERM") && !card.Text.Contains("Hidden"), "Operative formatting corrupted");
             Check(card.Text.IndexOf("First item.", StringComparison.Ordinal) < card.Text.IndexOf("WHEN: Later", StringComparison.Ordinal), "Repeated block order lost");
         });
-        test("Downloaded source metadata, stable semantic IDs and HTTP acquisition work for an arbitrary faction", () =>
+        test("Semantic IDs of the bundled references stay stable", () =>
         {
-            using var http = new HttpClient(new Handler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Page()) })));
-            var result = new StratagemReferenceClient(http).Refresh(new(catalogue, [], ""), Path.Combine(root, "refresh"), sourceManifest: parsed).GetAwaiter().GetResult();
-            Check(result.Warnings.Count == 0 && result.Dataset.ReferenceCards!.Count(c => c.Section == "Stratagems") == 2, "Acquisition failed");
-            var source = result.Dataset.ReferenceCards!.First(c => c.Section == "Stratagems").Source!;
-            Check(source.ContentHash.Length == 64 && source.ImportedAt.Length > 0 && source.Date == "", "False freshness or missing provenance");
-            Check(File.Exists(Path.Combine(root, "refresh", "stratagem-references", ReferenceModel.Owner(source), "raw.html")), "Validated raw source not cached");
             var pack = ReferenceLibraryRecovery.ReadBundled();
             foreach (var card in pack.ReferenceCards!.Where(c => c.Faction == "Adeptus Custodes"))
                 Check(StratagemHtmlReader.SemanticId(card.Faction, card.Detachment, card.Name) == card.Details!.SourceCardId, "Existing semantic identity changed");
         });
-        test("HTTP failures and invalid pages retain cards, downgrade completeness and do not erase the last compatibility proof", () =>
+        test("An unverified refresh retains cards, downgrades completeness and keeps the last compatibility proof", () =>
         {
             var verified = Import(catalogue, parsed);
-            foreach (var response in new[] { new HttpResponseMessage(HttpStatusCode.ServiceUnavailable), new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>Unavailable</html>") } })
-            {
-                using var http = new HttpClient(new Handler((_, _) => Task.FromResult(response)));
-                var result = new StratagemReferenceClient(http).Refresh(new(catalogue, [], ""), root, sourceManifest: parsed).GetAwaiter().GetResult();
-                Check(result.Warnings.Count == 1, "Failure not reported");
-                var merged = DatasetMerge.Prepare(verified, result.Dataset, ImportLayer.Combined).Dataset;
-                Check(merged.ReferenceCards!.Count(c => c.Section == "Stratagems" && c.Details!.Status == "Active") == 2, "Failure removed valid history");
-                Check(merged.ReferenceCoverage!.All(c => !c.Authoritative && c.State == "Partial" && c.CatalogueFingerprint != null), "Failure kept complete claim or lost compatibility proof");
-            }
-        });
-        test("Cancelled refresh propagates cancellation rather than publishing a partial success", () =>
-        {
-            using var cts = new CancellationTokenSource();
-            using var http = new HttpClient(new Handler((_, token) => { cts.Cancel(); return Task.FromCanceled<HttpResponseMessage>(token); }));
-            try { new StratagemReferenceClient(http).Refresh(new(catalogue, [], ""), root, cancellation: cts.Token, sourceManifest: parsed).GetAwaiter().GetResult(); }
-            catch (OperationCanceledException) { return; }
-            throw new Exception("Cancellation swallowed");
-        });
-        test("Shared source pages download once and never adopt another faction's cards", () =>
-        {
-            var requests = 0;
-            using var http = new HttpClient(new Handler((_, _) => { Interlocked.Increment(ref requests); return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Page()) }); }));
-            var shared = catalogue with { Detachments = catalogue.Detachments!.Append(new("Other", "First", Id: "other-one", FactionId: "other")).ToList() };
-            var manifest = parsed with { ReferenceCards = parsed.ReferenceCards!.Concat(parsed.ReferenceCards!.Select(c => c with { Faction = "Other", Details = c.Details! with { FactionId = "other" } })).ToList() };
-            var result = new StratagemReferenceClient(http).Refresh(new(shared, [], ""), Path.Combine(root, "shared-refresh"), sourceManifest: manifest).GetAwaiter().GetResult();
-            Check(requests == 1 && result.Warnings.Count == 1, "Shared page downloaded repeatedly or mismatched scope accepted");
-            Check(!result.Dataset.ReferenceCards!.Any(c => c.Faction == "Other"), "Shared page misattributed");
-        });
-        test("Redirects, oversized pages and custom catalogue identities cannot certify reference coverage", () =>
-        {
-            var oversized = new StringContent("short"); oversized.Headers.ContentLength = StratagemHtmlReader.MaximumBytes + 1L;
-            foreach (var response in new[] { new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Page()), RequestMessage = new(HttpMethod.Get, "https://wahapedia.ru/wh40k10ed/factions/example/") },
-                new HttpResponseMessage(HttpStatusCode.OK) { Content = oversized } })
-            {
-                using var http = new HttpClient(new Handler((_, _) => Task.FromResult(response)));
-                var result = new StratagemReferenceClient(http).Refresh(new(catalogue, [], ""), root, sourceManifest: parsed).GetAwaiter().GetResult();
-                Check(result.Warnings.Count == 1 && !result.Dataset.ReferenceCards!.Any(c => c.Section == "Stratagems"), "Unsafe response accepted");
-            }
-            using var unused = new HttpClient(new Handler((_, _) => throw new Exception("Unmapped custom source requested")));
-            var custom = catalogue with { Detachments = catalogue.Detachments!.Select(d => d with { FactionId = "custom" }).ToList() };
-            Check(new StratagemReferenceClient(unused).Refresh(new(custom, [], ""), root, sourceManifest: parsed).GetAwaiter().GetResult().Warnings.Count == 1, "Custom identity not reported");
+            var failed = catalogue with { ReferenceCoverage = parsed.ReferenceCoverage!.Select(c => c with
+                { State = "Partial", Mode = "Partial", Authoritative = false, Source = null, CatalogueFingerprint = null, ReviewReason = "Source unavailable." }).ToList() };
+            var merged = DatasetMerge.Prepare(verified, failed, ImportLayer.Combined).Dataset;
+            Check(merged.ReferenceCards!.Count(c => c.Section == "Stratagems" && c.Details!.Status == "Active") == 2, "Failure removed valid history");
+            Check(merged.ReferenceCoverage!.All(c => !c.Authoritative && c.State == "Partial" && c.CatalogueFingerprint != null), "Failure kept complete claim or lost compatibility proof");
         });
         test("A verified refresh retires previously unresolved cards and explicit zero scopes remain separate from failed downloads", () =>
         {
@@ -269,6 +347,12 @@ internal static class StratagemRefreshChecks
             Check(!ArmyReferences.ForArmy(first, repaired).Any(c => c.Name == "Shared name"), "Stale card presented as current");
             Check(ArmyReferences.ForArmy(second, repaired).Any(c => c.Name == "New card") && ArmyReferences.PreviousForArmy(second, repaired).Count == 0, "Unchanged scope was not restored");
             Check(ReferenceEquals(repaired, ReferenceRevisionRecovery.CheckLegacy(repaired, parsed, baselines)), "Recovery churn");
+            foreach (var reason in new[] { ReferenceCatalogueCompatibility.EarlierReviewReason, ReferenceCatalogueCompatibility.ReviewReason })
+            {
+                var stored = quarantined with { ReferenceCoverage = quarantined.ReferenceCoverage!.Select(c => c with { ReviewReason = reason }).ToList() };
+                Check(ArmyReferences.ForArmy(second, ReferenceRevisionRecovery.CheckLegacy(stored, parsed, baselines)).Any(c => c.Name == "New card"), "A stored review reason is no longer recovered: " + reason);
+                Check(!ReferenceCoverageAudit.Build(stored).Factions.Single().Detachments.SelectMany(d => d.Missing).Any(m => m.Contains("Update data")), "A stored review reason names the old button");
+            }
             var ambiguous = quarantined with { ReferenceCards = quarantined.ReferenceCards!.Select(c => c.Section == "Stratagems" ? c with { Details = c.Details! with { Match = "Ambiguous" } } : c).ToList() };
             Check(ArmyReferences.PreviousForArmy(first, ReferenceRevisionRecovery.CheckLegacy(ambiguous, parsed, baselines)).Count == 0, "Matching failure resurrected");
             var report = ReferenceCoverageAudit.Build(repaired).Factions.Single().Detachments.Single(d => d.Detachment == "First");
@@ -304,13 +388,12 @@ internal static class StratagemRefreshChecks
             current = ReferenceData.Normalize(current);
             var retired = current.ReferenceCards!.First(c => c.Section == "Stratagems") with { Name = "Absent old card", Details = current.ReferenceCards!.First(c => c.Section == "Stratagems").Details! with { Id = "absent", SourceCardId = "absent" } };
             current = current with { ReferenceCards = current.ReferenceCards!.Append(retired).Where(c => c.Name != "New card").ToList() };
-            using var http = new HttpClient(new Handler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Page("Current codex text.")) })));
             var incomingCatalogue = current with { ReferenceCards = current.ReferenceCards.Where(c => c.Section != "Stratagems").ToList(), ReferenceCoverage = [] };
-            var downloaded = new StratagemReferenceClient(http).Refresh(new(incomingCatalogue, [], ""), Path.Combine(root, "codex-http"), sourceManifest: parsed).GetAwaiter().GetResult();
-            Check(downloaded.Warnings.Count == 0, "Verified acquisition failed");
+            var pack = StratagemHtmlReader.Parse(Page("Current codex text."), incomingCatalogue, "Example", ReferenceSource);
+            var incoming = incomingCatalogue with { ReferenceCards = incomingCatalogue.ReferenceCards.Concat(pack.ReferenceCards!).ToList(), ReferenceCoverage = pack.ReferenceCoverage };
             using var store = WindowsServices.OpenStore(Path.Combine(root, "codex-reopen"));
             store.ApplyImport(current);
-            var workflow = new LibraryWorkflow(store); var preview = workflow.Prepare(downloaded.Dataset, ImportLayer.Combined);
+            var workflow = new LibraryWorkflow(store); var preview = workflow.Prepare(incoming, ImportLayer.Combined);
             Check(preview.CanApply, "Generic source-owned update conflicts"); workflow.Apply(preview);
             var loaded = ReferenceLibraryRecovery.Supplement(store.LoadLibrary().Dataset!, parsed);
             var army = ArmyList.New("Example") with { Detachments = ["First", "Second"] };
@@ -324,7 +407,7 @@ internal static class StratagemRefreshChecks
             var expected = ReferenceCatalogueBaseline.Create(DataJson.Read<Dataset>(File.ReadAllText(path)), ReferenceLibraryRecovery.ReadBundled());
             Check(expected.Count > 0 && expected.SequenceEqual(ReferenceCatalogueBaseline.Bundled), "Missing or mismatched pinned baseline resource");
         });
-        test("Current Custodes catalogue rejects a successful HTTP response containing the known old codex page", () =>
+        test("Current Custodes catalogue keeps the known older Lions references readable as previous ones", () =>
         {
             var folder = Path.Combine("tests", "fixtures", "bsdata", "11e", "79c2aff2dcf7663b53e6b1c52fb36a564d5ab054");
             var source = DataJson.Read<SourceInfo>(File.ReadAllText(Path.Combine(folder, "source.json")));
@@ -344,16 +427,6 @@ internal static class StratagemRefreshChecks
             var existing = ReferenceLibraryRecovery.Supplement(imported, bundle);
             var lions = ArmyList.New("Adeptus Custodes") with { Detachment = "Lions of the Emperor", Detachments = ["Lions of the Emperor"] };
             Check(ArmyReferences.PreviousForArmy(lions, existing).Count == 6, "Known older Lions references inaccessible");
-            using var pointer = JsonDocument.Parse(File.ReadAllText("tools/reference_acquisition/fixtures/adeptus-custodes.snapshot.json"));
-            var bytes = File.ReadAllBytes(Path.Combine("tests/fixtures/wahapedia/snapshots", pointer.RootElement.GetProperty("Snapshot").GetString()!, "raw"));
-            using var http = new HttpClient(new Handler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) })));
-            var result = new StratagemReferenceClient(http).Refresh(new(imported, [], ""), Path.Combine(root, "known-old-page"), sourceManifest: bundle).GetAwaiter().GetResult();
-            Check(result.Warnings.Count > 0 && !result.Dataset.ReferenceCards!.Any(c => c.Section == "Stratagems"), "Known outdated page re-certified as current");
-            Check(result.Dataset.ReferenceCoverage!.Count == 13 && result.Dataset.ReferenceCoverage.All(c => !c.Authoritative), "Missing scopes silently certified");
-            var merged = DatasetMerge.Prepare(existing, result.Dataset, ImportLayer.Combined).Dataset;
-            Check(ArmyReferences.PreviousForArmy(lions, merged).Count == 6 && !ArmyReferences.ForArmy(lions, merged).Any(c => c.Section == "Stratagems" && !ArmyReferences.IsCore(c)), "Failed refresh lost history or reactivated old Lions");
-            var solar = lions with { Detachment = "Solar Watch", Detachments = ["Solar Watch"] };
-            Check(ArmyReferences.MissingStratagemDetachments(solar, merged).SequenceEqual(["Solar Watch"]), "Missing Solar Watch claimed complete-zero");
         });
     }
 }

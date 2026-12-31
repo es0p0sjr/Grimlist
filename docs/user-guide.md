@@ -1,6 +1,6 @@
 # Using GrimList
 
-GrimList is a Windows desktop application for building Warhammer 40,000 army lists and consulting their datasheets during play. Your armies and imported library live in a local SQLite database. You can work offline after importing data; downloads and the optional Yellowscribe upload need a connection.
+GrimList is a Windows and Android application for building Warhammer 40,000 army lists and consulting their datasheets during play. Your armies and imported library live in a local SQLite database. Unless a section names Android, it describes the Windows screens. You can work offline after importing data; downloads and the optional Yellowscribe upload need a connection.
 
 This guide describes the checked-in application. Its descriptions of allowances explain what GrimList implements, rather than establishing the current game rules. For implementation details, continue with [How GrimList works](architecture.md).
 
@@ -14,17 +14,75 @@ Install the .NET 10 SDK to run the source launcher, then double-click `Start-Gri
 
 The launcher builds and runs the desktop project in Release mode and uses `.local/grimlist.db` in the project directory. A directly launched executable uses `%LOCALAPPDATA%\GrimList\grimlist.db` unless you pass `--data-dir`. These are separate libraries: if your armies appear to disappear after changing how you launch the app, check the data directory first.
 
-GrimList activates the included catalogue automatically on the first launch after a fresh install or an upgrade with a new catalogue revision. Your saved armies stay in place. Review a saved list if its unit or detachment has been retired. For later updates, use **Update data** or **Manage data → Download from URL**. The included catalogue retains its original source dates and review warnings.
+GrimList activates the included catalogue automatically on the first launch after a fresh install or an upgrade with a new catalogue revision. Your saved armies stay in place. Review a saved list if its unit or detachment has been retired. For later updates, use **Sync data**. The import tools are under **Manage data → Advanced**. The included catalogue retains its original source dates and review warnings.
 
 ## Import your first library
 
-1. Open **Manage data** and select **Included GrimList library (offline)** for the preserved 11th-edition source. The interface defaults to edition 11 unless the active library says 10.
-2. Load the selected source. No connection is needed for the included library. Alternatively, **Choose local source** reads a GrimList JSON export or complete BSData repository ZIP. A complete ZIP includes shared catalogues that individual files may depend on. Online MFM and legacy BSData providers remain available when their services can be reached.
+1. Open **Manage data → Advanced** and select **Included library (offline)** for the preserved 11th-edition source. The interface defaults to edition 11 unless the active library says 10.
+2. Load the selected source (Windows: **Use included library**; Android: **Load selected source**). No connection is needed for the included library. Alternatively, **Choose local source** reads a GrimList JSON export or complete BSData repository ZIP. A complete ZIP includes shared catalogues that individual files may depend on. BSData can no longer be downloaded. **Official points (10th edition)** updates prices in a 10th-edition library when the official site can be reached.
 3. Use **Points + datasheets** for a full library. Check the source name, version, date and edition.
 4. Preview the import. Read the warnings, changed prices, extracted profiles and effects on saved armies.
 5. Select **Apply update** to make the preview active.
 
-In current source builds, **Update data** checks for the GrimList MFM points package and offers the included revision when offline. It opens the review with changed unit prices, copy tiers and affected armies. Choose **Apply update** to save those changes.
+## Update your library with Sync data
+
+Windows and Android work the same way.
+
+Press **Sync data**. On Windows it is on the home screen, in the roster toolbar and in **Manage data**; on Android it is in the ☰ menu and in **Manage data**. The check starts at once and reads two sources: GrimList data (unit prices, detachment costs, enhancement costs and the list of official rule changes) and Wahapedia Stratagems. If an approved official rule change needs its official text, the check also reads that page of the official Warhammer 40,000 rules site and shows it as **Official rules pages**. GrimList never checks at startup or in the background. **Stop** ends a running check without changing anything.
+
+If something changed, one review shows the number of changes for each kind, such as **Unit points**, **Detachments**, **Enhancements**, **Official errata** and **Official changes**. Open a kind to read its changes; an official erratum shows the old value, the new value and its date, or says which rule has new text. The review also shows saved armies with their points before and after, and below each army the units, enhancements and detachments whose cost changed. It lists entries that need a check and keep their installed data, grouped the same way, and shows the result for each source. **Apply** saves everything together. **Cancel** changes nothing. If there is nothing to apply, you see a message such as "Everything is up to date".
+
+If one source fails, the review still offers changes from the other and names the one that failed. When the GrimList data file cannot be reached, the copy included in the app is compared instead, if it is newer than your data. Wahapedia Stratagems have no such copy in a sync, so they stay as they are. Offline, you can therefore still get newer included data, and nothing else changes.
+
+On Windows, the arrow keys, Page Up and Page Down scroll the review, Tab moves to the groups and buttons, Space opens a group, and Esc works like **Cancel**. A very long group fills while you read it.
+
+The GrimList data file is not online yet (2026-12-30). Until it is, **GrimList data** shows "Not checked online" and the app uses its included copy.
+
+An old enhancement that is no longer in the official rules cannot be chosen any more. A saved army keeps it with its price, and the army check asks you to remove it.
+
+If an official page cannot be read, or its text is not the approved one, your installed rule stays and the review says that it waits. The next **Sync data** tries again.
+
+An official change can give an enhancement a new name. Your saved armies keep the choice. It can also replace an enhancement with another one. Then a saved army keeps the old one with a warning. Remove it and choose again.
+
+An entry that matches nothing in your library keeps its installed value and is listed under **Needs a check**. GrimList never guesses a match.
+
+**Manage data** shows when you last checked and what each source reported then. It also has:
+
+- **Restore previous version**: lists the 10 most recent earlier versions of your library. Choose one, press **Review restore**, review the changes, then press **Apply**. No version is deleted and saved armies stay in place. After an update, GrimList can save the library once more when it next opens. The first version in the list is then almost the same as the current one, and the version before the update is the second.
+- **Advanced**: the import tools with local files, download links, the included library, 10th-edition sources and pricing repair.
+
+### 10th-edition libraries
+
+Sync data checks and changes nothing in a 10th-edition library. Under **Advanced** you can:
+
+- use **Official points (10th edition)**, which updates unit prices only and needs the official site to be reachable;
+- import files that you already have with **Choose local source**.
+
+The included library, the GrimList data, the Wahapedia Stratagems and the official change notices are for 11th edition only. **Restore previous version** accepts only versions of the same edition.
+
+### Datasheets from 40kdc-data
+
+A data package can also contain unit datasheets from 40kdc-data. No such package is published, and the packages included in the app do not have them. When your library or the reviewed one uses these datasheets, **Manage data** and the review show **Powered by 40kdc-data**. Press it to open [40kdc.alpacasoft.dev](https://40kdc.alpacasoft.dev) in your browser. Otherwise the credit is hidden.
+
+- Open **Datasheets** in the review to see each updated or added unit. An added unit has no equipment options or limits, and its line says so. Check its loadout against the official datasheet.
+- An ability shown as **Wording unavailable** has a name but no rule text in your library. Read it in the official source. It does not make your army invalid.
+- Units that were left out are listed only under **Needs a check**. They are not in your library.
+
+### Official change notices
+
+Games Workshop publishes changes and FAQs for its rules. GrimList knows which rule changed and when, but not always the new wording. Where you read a datasheet, enhancement, Stratagem, detachment or army rule, you can see:
+
+- **Official erratum of <date> applied.** The rule in GrimList has the official change. This notice is grey; the other notices are yellow.
+- **This rule changed officially on <date>. The official rule applies; the text here may be out of date.** Check the official source. The notice changes when GrimList has the official change.
+- **An official FAQ covers this rule (<date>).** The FAQ explains the rule; its text is not in GrimList.
+
+On a datasheet and a detachment, each notice starts with the name of the ability, weapon, section or rule it is about. A notice never hides or changes the rule. Some official changes match no installed rule; they are listed only in the review, under **Needs a check**.
+
+If GrimList calculated a bonus from the old rule and cannot calculate the new one, it switches the old bonus off. The datasheet then shows a line such as **Firm stand: the official rule changed on 2026-12-09. GrimList does not calculate its new effect.**, in the library, in your roster and in Play mode. Apply the new effect yourself.
+
+On Android, the Back button stops a running check. In a review it works like **Cancel** and changes nothing. After **Apply**, Android stays on **Manage data** and shows how many armies need review.
+
+## Import formats and modes
 
 The app also accepts GrimList dataset JSON, individual supported BSData catalogues, and MFM PDF/text. MFM means Munitorum Field Manual; ordinary PDF/text imports supply unit points, not complete datasheets. PDF extraction requires a separate `pdftotext` executable. See [Data and storage](data-and-storage.md) for formats and import behavior.
 
@@ -146,7 +204,9 @@ Dataset JSON contains the library, not your saved armies. Text/PDF/ROS exports a
 
 ## Back up and restore
 
-Close GrimList, then copy `grimlist.db` from the data directory to a backup location. It contains saved armies, the active library and historical imported snapshots. Copy the `sources` directory too if you want to retain downloaded originals for offline repairs. Keep manually imported originals separately.
+This section is about a backup of all your data. To go back to an earlier library only, use [Restore previous version](#update-your-library-with-sync-data).
+
+Close GrimList, then copy `grimlist.db` from the data directory to a backup location. It contains saved armies, the active library and historical imported snapshots. Battles are separate files, so copy the `battles` and `battle-exchanges` directories too. Copy the `sources` directory too if you want to retain downloaded originals for offline repairs. Keep manually imported originals separately.
 
 To restore, close the app, preserve a copy of the current database, then replace the database in the intended data directory with the backup. Restart using that same directory. A restore returns the entire library and armies to the backup state. See [storage and recovery details](data-and-storage.md#backups-and-recovery).
 
@@ -155,11 +215,12 @@ To restore, close the app, preserve a copy of the current database, then replace
 | Symptom | What to check |
 | --- | --- |
 | Empty library or missing armies | Verify which data directory the launcher is using. A new directory starts empty. |
-| Download failure | Retry later or choose a matching-edition repository ZIP saved locally. The active library is unchanged until Apply. |
+| "GrimList data could not be checked online" | The file is not online yet, or the connection failed. The app compared its included copy instead. |
+| Sync data or another download fails | Retry later. Your library is unchanged until Apply. Under **Advanced** you can use a file saved on your device. |
 | Missing linked entries | Use the complete BSData repository ZIP, including shared catalogues and the game system. |
 | Edition mismatch | Choose the matching edition and use separate data directories for different editions. |
 | No datasheets or replacement controls | Refresh with Datasheets only from the original BSData source. A points-only cache cannot supply equipment definitions. |
-| Points unavailable | Open the pricing repair action in Manage data. Check a cached repository, an online source or a local ZIP; review recovered entries before applying. Some entries still need importer or source support. |
+| Points unavailable | Open **Manage data → Advanced → Repair missing points** (Android: **Repair missing prices**). Check a cached repository or a local ZIP; review recovered entries before applying. Some entries still need importer or source support. |
 | PDF import cannot start | Install/configure `pdftotext`, or use text/JSON. Scanned PDFs need OCR before import. |
 | Unexpected total after an update | Review the source changes. Saved armies calculate against the newly active library. |
 | Expected attachment or enhancement is missing | Check eligibility, selected detachments, restrictions and the freshness of imported metadata. |

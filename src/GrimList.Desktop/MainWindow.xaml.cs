@@ -174,7 +174,7 @@ public partial class MainWindow : Window
         UnitCount.Text = $"{list.Count} units";
         LibraryEmpty.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         LibraryEmptyTitle.Text = data == null ? "Import unit points" : "No matching units";
-        LibraryEmptyBody.Text = data == null ? "Download BSData or choose a local catalogue ZIP." : "Try another search, change unit filters, or select a detachment that permits these units.";
+        LibraryEmptyBody.Text = data == null ? "Open Manage data, then Advanced, to load the included library or a local catalogue ZIP." : "Try another search, change unit filters, or select a detachment that permits these units.";
         UpdateSizePicker();
         if (!rendering) RefreshDetails();
     }
@@ -212,6 +212,9 @@ public partial class MainWindow : Window
             if (entry == null && unit != null) unit = EffectiveDatasheets.Preview(army, data, unit);
             var baseProfile = effectiveState?.BaseUnit.Profile ?? (unit == null ? null : data?.FindUnit(unit.Key)?.Profile);
             RefreshDatasheetChoices(entry);
+            OfficialNotice.Show(UnitNotice, OfficialNotices.UnitLines(data, unit));
+            UnitEffectWarning.Text = string.Join("\n", OfficialNotices.EffectWarnings(unit));
+            UnitEffectWarning.Visibility = UnitEffectWarning.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             referenceUnit = unit;
             DetailName.Text = (entry?.Name ?? unit?.Name ?? "Select a unit").ToUpperInvariant();
             AllyHintText.Text = unit != null && AlliedRules.IsAlly(army, unit)
@@ -252,7 +255,7 @@ public partial class MainWindow : Window
             MeleeWeaponsSection.Visibility = meleeWeapons.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             NoProfiles.Visibility = weapons.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
             NoProfiles.Text = playMode ? "No equipped weapons selected. Return to Build mode to configure this unit." : "No weapon profiles in this points source.";
-            UnitKeywords.Text = unit == null ? "" : string.Join(" · ", MusterRules.Keywords(army, unit, data));
+            UnitKeywords.Text = unit == null ? "" : string.Join("\n", EffectiveDatasheetDisplay.ModelKeywords(unit.Profile).Prepend(string.Join(" · ", MusterRules.Keywords(army, unit, data))).Where(l => l.Length > 0));
             UnitKeywords.Visibility = UnitKeywords.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             ModelCards.ItemsSource = statlines.Skip(1).Select(m => new { m.Name,
                 Characteristics = EffectiveDatasheetDisplay.Characteristics(m.Source, m.Effective), InvulnerableSave = DatasheetStats.Invulnerable(m.Effective),
@@ -452,6 +455,8 @@ public partial class MainWindow : Window
         PrimaryMatchups.ItemsSource = primaries.Matchups;
         PrimaryMatchupHeader.Visibility = PrimaryMissionsSource.Visibility = primaries.Matchups.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         PrimaryMissionsSource.Content = DispositionPrimaries.SourceLabel + " · Source";
+        OfficialNotice.SetLibrary(RulesScreen, data);
+        OfficialNotice.Show(DetachmentNotice, selected.SelectMany(n => OfficialNotices.DetachmentLines(data, DetachmentRules.Find(army, n, data))).ToList());
         var cards = ArmyReferences.ForArmy(army, data);
         List<ReferenceCard> Section(string name) => cards.Where(c => c.Section.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
         ArmyRuleCards.ItemsSource = Section("Army Rules"); DetachmentCards.ItemsSource = Section("Detachments");
@@ -468,7 +473,7 @@ public partial class MainWindow : Window
         NoEnhancements.Visibility = EnhancementCards.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         var missingStratagems = ArmyReferences.MissingStratagemDetachments(army, data);
         NoStratagems.Text = missingStratagems.Count == 0 ? "No verified current stratagems available."
-            : "No verified current stratagems for: " + string.Join(", ", missingStratagems) + ". Use Update data or import a current rules reference for this edition.";
+            : "No verified current stratagems for: " + string.Join(", ", missingStratagems) + ". Use Sync data or import a current rules reference for this edition.";
         NoStratagems.Visibility = StratagemCards.Items.Count == 0 || missingStratagems.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (data != null)
         {
@@ -505,7 +510,7 @@ public partial class MainWindow : Window
         MenuAction(menu, "Export army", "Text, PDF or Yellowscribe", "\uE74E", () => ExportArmy(this, e));
         MenuAction(menu, "Battle tracker", "Start or resume a battle with this army", "\uE7C1", () => OpenBattleTracker(this, e));
         menu.Items.Add(new Separator());
-        MenuAction(menu, "Manage data", "Import and review your library", "\uE713", () => ImportPoints(this, e));
+        MenuAction(menu, "Manage data", "Sync, restore or import your library", "\uE713", () => OpenManageData(this, e));
         MenuAction(menu, "Report a Bug", "Review and share a bug report", "\uE946", () => ReportBug(this, e));
         MenuAction(menu, "Export dataset", "Save your library as JSON", "\uE8A5", () => ExportDataset(this, e));
         menu.Items.Add(new Separator());
@@ -530,37 +535,51 @@ public partial class MainWindow : Window
         var dialog = new SaveFileDialog { Filter = "Points dataset|*.json", FileName = "grimlist-points.json" };
         if (dialog.ShowDialog(this) == true) Run(() => { File.WriteAllText(dialog.FileName, DataJson.Write(ReferenceModel.ExportDataset(session.LoadFullDataset()!))); Status("Library and references exported"); });
     }
-    private void ImportPoints(object sender, RoutedEventArgs e)
-        => ManageData(false);
-    private void ImportDatasheets(object sender, RoutedEventArgs e) => ManageData(false, ImportLayer.Profiles);
-    private void ManageData(bool download, ImportLayer? initialLayer = null)
+    private void OpenManageData(object sender, RoutedEventArgs e) => ManageData(false);
+    private void SyncData(object sender, RoutedEventArgs e) => ManageData(true);
+    private void ImportDatasheets(object sender, RoutedEventArgs e)
+        => ChangeLibrary(refresh => AdvancedWindow(this, refresh, ImportLayer.Profiles));
+    /// <summary>Smoke checks set this to answer a sync without the network.</summary>
+    internal Func<LibrarySync, IProgress<string>, CancellationToken, Task<LibrarySyncResult>>? CheckSources { get; set; }
+    private void ManageData(bool syncOnOpen) => ChangeLibrary(refresh =>
+    {
+        bool Advanced(Window owner) => AdvancedWindow(owner, refresh).ShowDialog() == true;
+        return CheckSources is { } check
+            ? new SyncWindow(store, syncOnOpen, refresh, Advanced) { Owner = this, CheckSources = check }
+            : new SyncWindow(store, syncOnOpen, refresh, Advanced) { Owner = this };
+    });
+    private ImportWindow AdvancedWindow(Window owner, Func<IProgress<string>, Task> refresh, ImportLayer? initialLayer = null)
+        => new(store, rosterOpen ? army.Faction : null, false, initialLayer, data?.Source.Edition, refresh) { Owner = owner };
+    private void ChangeLibrary(Func<Func<IProgress<string>, Task>, Window> open)
     {
         if (!CommitFields()) return;
         Run(() =>
         {
             var needsReview = 0;
             var libraryFilter = new LibraryFilter(SearchBox.Text, FitsOnly.IsChecked == true, HideLegends.IsChecked == true, HideCrucible.IsChecked == true);
-            var dialog = new ImportWindow(store, rosterOpen ? army.Faction : null, download, initialLayer, data?.Source.Edition,
-                async progress =>
+            var dialog = open(async progress =>
+            {
+                progress.Report("Finishing update · Rebuilding the army library…");
+                await session.RunAsync(s => s.ReloadLibrary());
+                progress.Report("Finishing update · Checking saved armies…");
+                await session.RunAsync(s =>
                 {
-                    progress.Report("Finishing update · Rebuilding the army library…");
-                    await session.RunAsync(s => s.ReloadLibrary());
-                    progress.Report("Finishing update · Checking saved armies…");
-                    await session.RunAsync(s =>
-                    {
-                        s.LoadArmySummaries(); needsReview = s.ArmiesNeedingReview();
-                        if (rosterOpen) s.BrowseLibrary(libraryFilter);
-                    });
-                }) { Owner = this };
-            if (dialog.ShowDialog() != true) return;
+                    s.LoadArmySummaries(); needsReview = s.ArmiesNeedingReview();
+                    if (rosterOpen) s.BrowseLibrary(libraryFilter);
+                });
+            });
+            if (dialog.ShowDialog() != true)
+            {
+                if (dialog is SyncWindow { Committed: true })
+                    Status("The changes were saved, but the library could not be loaded again. Restart GrimList to use them.", true);
+                return;
+            }
             if (rosterOpen) Render();
             RefreshHome(); if (Setup.Visibility == Visibility.Visible) Setup.RefreshData(data, session.LoadArmies(), session.Factions);
             Status($"Data updated · {needsReview} armies need review");
         });
     }
-    private void OpenCommunity(object sender, RoutedEventArgs e) => Run(() => Process.Start(new ProcessStartInfo($"https://github.com/BSData/wh40k-{(data?.Source.Edition == "10" ? "10" : "11")}e") { UseShellExecute = true }));
     private void OpenPrimarySource(object sender, RoutedEventArgs e) => Run(() => Process.Start(new ProcessStartInfo(DispositionPrimaries.SourceUrl) { UseShellExecute = true }));
-    private void CheckUpdates(object sender, RoutedEventArgs e) => ManageData(true, ImportLayer.Combined);
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
         if (Keyboard.Modifiers != ModifierKeys.Control) return;

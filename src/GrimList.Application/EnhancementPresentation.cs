@@ -31,7 +31,7 @@ public sealed record EnhancementPresentation(int Choices, int Upgrades, int? Bud
         if (includeOptions && EffectiveDatasheets.Project(army, entry, data)?.Unit is { } unit)
             foreach (var card in Enhancements.Options(army, data, unit))
             {
-                var choice = new EnhancementSelection(card.Detachment, card.Name);
+                var choice = Enhancements.Selection(card);
                 var selected = entry.Enhancement != null && Enhancements.Key(entry.Enhancement) == Enhancements.Key(choice);
                 string? reason = null;
                 if (!selected) try { Enhancements.Select(army, data, entryId, choice); }

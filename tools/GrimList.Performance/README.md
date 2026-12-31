@@ -56,3 +56,5 @@ Architectural assertions also run in `tests/GrimList.Tests/PerformanceChecks.cs`
 Run `python scripts/Summarize-Performance.py` to regenerate
 `docs/performance/staged-results.json` from the retained raw stage measurements.
 The report includes regressions and deferred acceptance checks, not just gains.
+The raw measurements in `.local/staged-performance` were deleted on 2026-12-31, so the script
+needs new ones first. The results file stays.

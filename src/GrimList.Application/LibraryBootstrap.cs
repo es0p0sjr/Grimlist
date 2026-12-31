@@ -19,7 +19,7 @@ public static class LibraryBootstrap
             {
                 progress?.Invoke("Installing the catalogue included with this version of GrimList…");
                 var release = PackagedLibraryRelease.Read();
-                repository.InstallPackagedLibrary(release.Dataset, manifest.InstallRevision, manifest.ReleaseId, manifest.Sha256);
+                repository.InstallPackagedLibrary(release.Dataset, manifest.InstallRevision, manifest.ReleaseId, manifest.Sha256, DataPackageUpdate.WithEvidence);
             }
             return repository;
         }

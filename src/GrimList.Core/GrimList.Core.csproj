@@ -10,4 +10,5 @@
   <ItemGroup><EmbeddedResource Include="Resources/detachment-catalogue-11.json.gz" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Resources/space-marine-army-rule-11.json" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Resources/space-marine-stratagems-11.json" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Resources/bundled-entries-11.json" /></ItemGroup>
 </Project>

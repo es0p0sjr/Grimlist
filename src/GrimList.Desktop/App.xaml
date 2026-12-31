@@ -33,7 +33,7 @@
    <StackPanel Margin="9,8">
     <TextBlock Text="{Binding Section}" FontSize="10" Foreground="{DynamicResource Muted}"/>
     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,5"/>
-    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12"/>
+    <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" FontSize="12"/>
     <Border BorderBrush="{DynamicResource Line}" BorderThickness="2,0,0,0" Margin="3,6,0,0">
      <ItemsControl ItemsSource="{Binding Options}" ItemTemplate="{DynamicResource AbilityOptionTemplate}"/>
      <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Options.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
@@ -43,7 +43,7 @@
   <DataTemplate x:Key="AbilityOptionTemplate">
    <StackPanel Margin="9,8">
     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
-    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12"/>
+    <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" FontSize="12"/>
     <ItemsControl ItemsSource="{Binding Options}" ItemTemplate="{DynamicResource AbilityOptionTemplate}" Margin="6,0,0,0"/>
    </StackPanel>
   </DataTemplate>
@@ -54,6 +54,7 @@
      <TextBlock Text="{Binding DisplayText, Converter={StaticResource StratagemTurn}, ConverterParameter=Label}" FontSize="11" Margin="0,5,0,0"/>
     </StackPanel></Border>
     <TextBlock Text="{Binding Detachment}" Foreground="{DynamicResource Muted}" Margin="10,7,10,0"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Detachment}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+    <local:OfficialNotice Margin="10,8,10,0"/>
     <TextBlock Text="{Binding DisplayText}" Padding="10" TextWrapping="Wrap" LineHeight="20" ToolTip="{Binding Source.Url}"/>
    </StackPanel></Border>
   </DataTemplate>
@@ -61,7 +62,7 @@
   <Style x:Key="AccordionToggle" TargetType="ToggleButton"><Setter Property="Foreground" Value="White"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Border Background="{DynamicResource Accent}" Padding="10,8" CornerRadius="3"><DockPanel><TextBlock DockPanel.Dock="Right" Text="⌄" FontSize="17" Margin="8,0,0,0"/><ContentPresenter/></DockPanel></Border></ControlTemplate></Setter.Value></Setter></Style>
   <Style TargetType="Expander"><Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="Black"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander"><StackPanel><ToggleButton Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Style="{StaticResource AccordionToggle}" FontSize="16"/><Border x:Name="Body" Background="{TemplateBinding Background}" Visibility="Collapsed"><ContentPresenter ContentSource="Content"/></Border></StackPanel><ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Body" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
   <Style x:Key="SectionTitle" TargetType="TextBlock"><Setter Property="Background" Value="{DynamicResource AccentDark}"/><Setter Property="Foreground" Value="White"/><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Padding" Value="16,6"/><Setter Property="Margin" Value="0,4"/></Style>
-  <DataTemplate x:Key="RuleCardTemplate"><Expander Header="{Binding Name}" Margin="10,5"><StackPanel Margin="10" ToolTip="{Binding Source.Url}"><TextBlock Text="{Binding Detachment}" Foreground="{DynamicResource Muted}"/><TextBlock Text="{Binding Cost}" Foreground="#DEDFA7"/><TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap"/></StackPanel></Expander></DataTemplate>
+  <DataTemplate x:Key="RuleCardTemplate"><Expander Header="{Binding Name}" Margin="10,5"><StackPanel Margin="10" ToolTip="{Binding Source.Url}"><TextBlock Text="{Binding Detachment}" Foreground="{DynamicResource Muted}"/><TextBlock Text="{Binding Cost}" Foreground="#DEDFA7"/><local:OfficialNotice Margin="0,4,0,6"/><TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap"/></StackPanel></Expander></DataTemplate>
   <Style TargetType="ContextMenu"><Setter Property="Background" Value="#292D2C"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#555555"/></Style>
   <Style TargetType="MenuItem"><Setter Property="Foreground" Value="White"/></Style>
   <SolidColorBrush x:Key="Background" Color="#1D2321"/>

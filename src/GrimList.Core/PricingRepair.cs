@@ -26,6 +26,8 @@ public static class PricingRepair
     public static PricingRepairPreview Preview(Dataset current, Dataset incoming, CancellationToken cancellation = default)
     {
         current.Validate(); incoming.Validate();
+        var installed = current;
+        current = OfficialErrata.Remove(current);
         if (current.Game != incoming.Game || current.Source.Edition is not ("10" or "11") || current.Source.Edition != incoming.Source.Edition)
             throw new InvalidDataException("Repair requires source data for the same game and known edition as this library.");
         var index = incoming.Units.SelectMany(u => new[] { u.Key, u.NameKey }.Concat(u.Aliases ?? []).Select(k => (Key: UnitIdentity.Normalize(k), Unit: u)))
@@ -78,7 +80,8 @@ public static class PricingRepair
             else rows.Add(new(unit.Key, unit.Faction, unit.Name, "Needs source support", problem ?? "No usable prices returned."));
         }
         var result = current with { Units = current.Units.Select(u => replacements.GetValueOrDefault(u.Key, u)).ToList() };
-        result.Validate(); return new(result, DataJson.Write(current), rows.OrderBy(r => r.Faction).ThenBy(r => r.Unit).ToList(), current.Units.Count(u => IsCrucible(u) && NeedsRepair(u)), current.Units.Count(u => IsReference(u) && NeedsRepair(u)));
+        result = OfficialErrata.Reapply(result, installed.Errata);
+        result.Validate(); return new(result, DataJson.Write(installed), rows.OrderBy(r => r.Faction).ThenBy(r => r.Unit).ToList(), current.Units.Count(u => IsCrucible(u) && NeedsRepair(u)), current.Units.Count(u => IsReference(u) && NeedsRepair(u)));
     }
 
 }

@@ -66,7 +66,7 @@ public static class RosterExport
             if (entry.Enhancement is { } enhancement)
             {
                 var card = Enhancements.Find(army, data, enhancement);
-                text.AppendLine($"{indent}{(Enhancements.Upgrade(card) ? "Upgrade" : "Enhancement")}: {enhancement.Name} ({enhancement.Detachment}) · {Enhancements.Cost(card)?.ToString() ?? "UNKNOWN"} pts");
+                text.AppendLine($"{indent}{(Enhancements.Upgrade(card) ? "Upgrade" : "Enhancement")}: {Enhancements.ShownName(army, data, enhancement)} ({enhancement.Detachment}) · {Enhancements.Cost(card)?.ToString() ?? "UNKNOWN"} pts");
             }
             if (unit != null && entry.Loadout != null)
                 foreach (var equipment in Loadouts.Equipment(unit, entry.Loadout).GroupBy(e => e.Option.Name))

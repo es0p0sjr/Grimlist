@@ -16,14 +16,14 @@ public partial class MainWindow
         {
             var selected = Enhancements.Key(c) == selectedKey;
             var occupied = !selected && (selectedKey.Length > 0 || entry != null && Enhancements.Slot(army, entry.Id).Any(e => e.Enhancement != null));
-            var selection = new EnhancementSelection(c.Detachment, c.Name);
+            var selection = Enhancements.Selection(c);
             var reason = "";
             if (entry != null && !selected)
                 try { Enhancements.Select(army, data, entry.Id, selection); }
                 catch (InvalidDataException ex) { reason = ex.Message; }
             return new EnhancementChoice(Enhancements.Key(c), c.Name, c.Cost, $"{Enhancements.Kind(c)} · {c.Detachment}", c.DisplayText,
                 selection, selected, selected ? "Selected · Remove" : occupied ? "Slot occupied" : reason.Length > 0 ? "Limit reached" : "+ Add",
-                occupied || reason.Length == 0, reason.Length > 0 ? reason : c.DisplayText);
+                occupied || reason.Length == 0, reason.Length > 0 ? reason : c.DisplayText, reason.Length > 0 ? [] : OfficialNotices.CardLines(data, c));
         }).ToList();
         UnitEnhancementChoices.IsEnabled = entry != null;
         var usage = Enhancements.Usage(army, data);
@@ -32,8 +32,9 @@ public partial class MainWindow
             : "One enhancement or upgrade across this unit and its attached leaders. Click to equip; click again to remove.");
         var chosen = Enhancements.Find(army, data, entry?.Enhancement);
         SelectedEnhancementSection.Visibility = entry?.Enhancement != null ? Visibility.Visible : Visibility.Collapsed;
-        SelectedEnhancementName.Text = entry?.Enhancement?.Name ?? "";
+        SelectedEnhancementName.Text = entry?.Enhancement is { } saved ? Enhancements.ShownName(army, data, saved) : "";
         SelectedEnhancementMeta.Text = chosen == null ? entry?.Enhancement?.Detachment ?? "" : $"{Enhancements.Kind(chosen)} · {chosen.Detachment} · {chosen.Cost}";
+        OfficialNotice.Show(SelectedEnhancementNotice, OfficialNotices.CardLines(data, chosen));
         SelectedEnhancementRule.Text = chosen?.DisplayText ?? "";
         RemoveEnhancementButton.Content = Enhancements.Upgrade(chosen) ? "Remove upgrade" : "Remove enhancement";
         EnhancementWarning.Text = entry == null ? "" : string.Join("\n", Enhancements.Issues(army, data, entry));
@@ -51,5 +52,5 @@ public partial class MainWindow
         if (playMode || detailEntryId == null) return;
         Run(() => Edit(() => session.SelectEnhancement(detailEntryId, null)));
     }
-    private record EnhancementChoice(string Key, string Name, string Cost, string Detachment, string Text, EnhancementSelection Selection, bool Selected, string Action, bool Available, string Hint);
+    private record EnhancementChoice(string Key, string Name, string Cost, string Detachment, string Text, EnhancementSelection Selection, bool Selected, string Action, bool Available, string Hint, IReadOnlyList<OfficialNoticeLine> Notice);
 }

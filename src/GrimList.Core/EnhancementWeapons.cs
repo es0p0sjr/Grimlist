@@ -10,7 +10,7 @@ public static class EnhancementWeapons
         // Older imports flattened this weapon-only profile in characteristic order.
         // Read its saved values, never substitute stats from a different revision or
         // confuse it with The Imperium's Sword (1st Company Task Force).
-        if (card.Section != "Enhancements" || card.Name != "Imperium's Sword" || card.Detachment != "Assault Brethren"
+        if (card.Section != "Enhancements" || card.StoredName != "Imperium's Sword" || card.Detachment != "Assault Brethren"
             || card.Source?.Edition != "11" || !card.Source.Name.StartsWith("BSData", StringComparison.OrdinalIgnoreCase)) return [];
         var lines = card.Text.Replace("\r\n", "\n").Trim().Split('\n').Select(s => s.Trim()).ToArray();
         if (lines.Length is not (6 or 7) || lines[0] != "Melee"

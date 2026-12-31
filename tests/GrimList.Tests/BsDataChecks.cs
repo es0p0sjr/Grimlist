@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using GrimList.Core;
@@ -143,36 +142,34 @@ static class BsDataChecks
             Reject(() => BsDataImporter.Import(documents, Source with { Edition = "" }));
             File.WriteAllBytes(Path.Combine(root, "bsdata-schema-fixture.zip"), Zip());
         });
-        test("BSData download pins shared files to a commit and caches points with datasheets", () =>
+        test("A saved BSData cache is found, read offline and rejected after a change", () =>
         {
-            var sha = new string('a', 40); var calls = new List<string>();
-            using var client = new HttpClient(new FixtureHandler(request =>
-            {
-                calls.Add(request.RequestUri!.AbsoluteUri);
-                return new(HttpStatusCode.OK) { Content = request.RequestUri.Host == "api.github.com"
-                    ? new StringContent(DataJson.Write(new[] { new { sha, commit = new { committer = new { date = "2026-09-01T12:00:00Z" } } } }))
-                    : new ByteArrayContent(Zip()) };
-            }));
-            var download = new BsDataClient(client).Download("11", Path.Combine(root, "bsdata-download")).GetAwaiter().GetResult();
-            Equal(2, calls.Count); Equal(true, calls[1].EndsWith(sha)); Equal(sha, download.Dataset.Source.Version);
-            Equal("2026-09-01", download.Dataset.Source.Date); Equal(64, download.Dataset.Source.ContentHash.Length);
-            var cached = DataJson.Read<Dataset>(File.ReadAllText(Path.Combine(download.CacheDirectory, "dataset.json")));
-            Equal(true, cached.Units[0].Profile!.Weapons!.Count > 0); Equal(4, Directory.GetFiles(download.CacheDirectory).Length);
-            var offline = BsDataClient.ReadCached(BsDataClient.CachedArchive(download.Dataset, Path.Combine(root, "bsdata-download"))!).GetAwaiter().GetResult();
-            Equal(true, offline.Dataset.Units[0].Options.SequenceEqual(download.Dataset.Units[0].Options));
+            var cache = Path.Combine(root, "bsdata-cache"); var bytes = Zip();
+            var source = Source with { Version = new string('a', 40), ContentHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant() };
+            var expected = BsDataImporter.ImportAll(Documents(), source).Dataset;
+            Equal(null, BsDataClient.CachedArchive(expected, cache));
+            var directory = Path.Combine(cache, "bsdata-11-" + source.Version); Directory.CreateDirectory(directory);
+            var archive = Path.Combine(directory, "repository.zip"); File.WriteAllBytes(archive, bytes);
+            File.WriteAllText(Path.Combine(directory, "source.json"), DataJson.Write(source));
+            Equal(archive, BsDataClient.CachedArchive(expected, cache));
+            var offline = BsDataClient.ReadCached(archive).GetAwaiter().GetResult().Dataset;
+            Equal(source.Version, offline.Source.Version); Equal(4, offline.Units.Count);
+            Equal(true, offline.Units[0].Options.SequenceEqual(expected.Units[0].Options)); Equal(true, offline.Units[0].Profile!.Weapons!.Count > 0);
+            File.WriteAllBytes(archive, [.. bytes, 0]);
+            Reject(() => BsDataClient.ReadCached(archive).GetAwaiter().GetResult());
         });
-        test("BSData network failures and cancellation preserve the current library", () =>
+        test("A local BSData ZIP previews without saving and then applies points and datasheets", () =>
         {
-            using var store = WindowsServices.OpenStore(Path.Combine(root, "bsdata-failure")); store.Import(BsDataImporter.Import(Documents(), Source).Dataset);
-            var before = DataJson.Write(store.LoadDataset());
-            foreach (var cancelled in new[] { false, true })
-            {
-                using var client = new HttpClient(new FixtureHandler(_ => new(HttpStatusCode.Forbidden)));
-                var failed = false;
-                try { new BsDataClient(client).Download("11", Path.Combine(root, "failed-bsdata"), cancellation: new CancellationToken(cancelled)).GetAwaiter().GetResult(); }
-                catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { failed = true; }
-                Equal(true, failed); Equal(before, DataJson.Write(store.LoadDataset()));
-            }
+            using var store = WindowsServices.OpenStore(Path.Combine(root, "bsdata-local-zip"));
+            var workflow = new LibraryWorkflow(store);
+            using var document = new GrimList.Platform.PickedDocument("wh40k-11e-main.zip", new MemoryStream(Zip()));
+            var read = workflow.ReadDocumentAsync(document, "11").GetAwaiter().GetResult();
+            Equal("https://github.com/BSData/wh40k-11e", read.Dataset.Source.Url);
+            var preview = workflow.PrepareAsync(read.Dataset, ImportLayer.Combined, warnings: read.Warnings).GetAwaiter().GetResult();
+            Equal(true, preview.CanApply); Equal(null, store.LoadDataset());
+            workflow.ApplyAsync(preview).GetAwaiter().GetResult();
+            var saved = store.LoadDataset()!;
+            Equal(4, saved.Units.Count); Equal(true, saved.Units.All(u => u.Profile != null)); Equal(true, saved.Units.Any(u => u.Options.Count > 0));
         });
     }
 }

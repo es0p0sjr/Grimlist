@@ -246,28 +246,23 @@ else if (args.Length == 2 && args[0] == "inspect-allies")
         Console.WriteLine($"{faction} / {detachment}: {allies.Count} unlocked allies ({allies.Count(u => u.Options.Count == 0)} prices unavailable)");
     }
 }
-else if (args.Length is 3 or 4 && args[0] == "import-bsdata-all")
+else if (args.Length != 4 && args is ["import-bsdata-all", ..])
+{
+    // Checked before the store is opened, because opening can create or migrate a library.
+    Console.Error.WriteLine("import-bsdata-all needs a local BSData repository ZIP; online BSData downloads were removed. Usage: import-bsdata-all <data-directory> <edition> <repository.zip>");
+    Environment.ExitCode = 1;
+}
+else if (args.Length == 4 && args[0] == "import-bsdata-all")
 {
     var edition = args[2];
     using var store = WindowsServices.OpenStore(args[1]);
     var before = store.LoadDataset(); var snapshot = DataJson.Write(before); var armies = store.LoadArmies();
-    Dataset incoming; List<string> warnings;
-    if (args.Length == 4)
-    {
-        var bytes = File.ReadAllBytes(args[3]);
-        var source = new SourceInfo("BSData · All armies (local)", "Local repository snapshot", "",
-            $"https://github.com/BSData/wh40k-{edition}e", Edition: edition,
-            ContentHash: Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
-        var parsed = BsDataImporter.ImportAll(BsDataDocument.ReadArchive(bytes), source, new Progress<string>(Console.WriteLine));
-        incoming = parsed.Dataset; warnings = parsed.Warnings;
-    }
-    else
-    {
-        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(120) };
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(10));
-        var downloaded = await new BsDataClient(client).Download(edition, Path.Combine(store.DirectoryPath, "sources"), new Progress<string>(Console.WriteLine), cancellation.Token);
-        incoming = downloaded.Dataset; warnings = downloaded.Warnings;
-    }
+    var bytes = File.ReadAllBytes(args[3]);
+    var source = new SourceInfo("BSData · All armies (local)", "Local repository snapshot", "",
+        $"https://github.com/BSData/wh40k-{edition}e", Edition: edition,
+        ContentHash: Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
+    var parsed = BsDataImporter.ImportAll(BsDataDocument.ReadArchive(bytes), source, new Progress<string>(Console.WriteLine));
+    var incoming = parsed.Dataset; var warnings = parsed.Warnings;
     var preview = store.PreviewImport(incoming, ImportLayer.Combined);
     var backup = Path.Combine(store.DirectoryPath, "backups", "before-all-armies-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
     Directory.CreateDirectory(backup);

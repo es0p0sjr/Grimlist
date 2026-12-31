@@ -1,11 +1,11 @@
 # Versioned codex rules packs
 
-Rules packs use the ordinary **Import data / JSON** workflow on Windows and Android.
+Import a rules pack through **Manage data → Advanced → Choose local source** on Windows and Android.
 Choose **Datasheets only**, review the changes and saved-army impact, then apply.
-Do not use the display-reference import: a codex pack can change army-building rules.
-Packs persist in the library, its exports and database snapshots. Existing snapshot
-rollback can restore the library before installation. This is a file import feature;
-Update data still downloads BSData and MFM and retains installed rules overrides.
+Do not use **Import rules references** (Android): a codex pack can change army-building rules.
+Packs persist in the library, its exports and database snapshots. **Restore previous
+version** in Manage data can return to the library before installation. This is a file import feature;
+Sync data and the BSData import retain installed rules overrides.
 
 ## Current source coverage
 
@@ -16,19 +16,20 @@ supplies M8, T10, Sv2+, W16, LD5+, OC4. The existing 3+ invulnerable save is ret
 from the catalogue; that value is not a newly verified change from the article.
 Other profiles, abilities and weapons remain the catalogue versions.
 
-The current BSData MFM mirror is useful for detachment names, DP, dispositions,
+The former BSData MFM mirror was useful for detachment names, DP, dispositions,
 uniqueness tags, enhancement/upgrade prices and leader target lists as well as
 unit prices. It does **not** contain full datasheet stats, ability text, detachment
 rule text, enhancement effects/eligibility or stratagems. Its presence does not
-establish that a complete codex has been imported. The existing MFM overlay
-continues to update unit points only; importing its remaining metadata requires
-matching it to current, complete rules rather than manufacturing rule text.
+establish that a complete codex has been imported. The MFM overlay updates unit
+points only. Official detachment costs, dispositions and enhancement costs now come
+from the [GrimList data package](data-and-storage.md#official-detachment-and-enhancement-costs),
+which brings no rule text either.
 
 Sources checked:
 
 - https://www.warhammer-community.com/en-gb/articles/voakmnny/space-marines-detachments-blood-angels-and-dark-angels/
 - https://www.warhammer-community.com/en-gb/articles/ifgezlgu/space-marines-rules-first-look/
-- https://github.com/BSData/wh40k-11e-mfm/blob/main/data/dark-angels.yaml
+- `data/dark-angels.yaml` in the BSData MFM mirror (repository since removed)
 
 A complete current codex source remains required for the full Space Marines update.
 
@@ -118,6 +119,13 @@ faction/section/detachment/name across sources. ReplaceCardScopes declares a
 complete category for one exact faction and detachment (empty means faction-level
 cards only). RemoveCards explicitly retires named cards. Partial packs never
 remove unrelated rules merely because they are absent.
+
+A card may carry its own Source when a revision keeps it from an earlier export.
+The library then shows that source on the card, and on the coverage of a scope
+whose cards all share it. A card without a Source shows the pack's source. The
+Source must have the same Name and Edition as the pack's; installing or revising
+a pack with any other card source is rejected. A pack installed before this rule
+still loads, and a card source that does not match is shown as the pack's source.
 
 Detachments use the full DetachmentDefinition schema, including costs, dispositions,
 tags, applicability and nomination restrictions. Supply the complete definition:

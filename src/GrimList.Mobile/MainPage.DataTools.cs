@@ -68,7 +68,6 @@ public sealed partial class MainPage
         }, "scan-prices"));
         body.Add(Action("Preview repair from local source", () => PrepareRepair("local"), "repair-local", Ui.Surface));
         body.Add(Action("Preview repair from cached BSData", () => PrepareRepair("cached"), "repair-cached", Ui.Surface));
-        body.Add(Action("Download BSData and preview repair", () => PrepareRepair("online"), "repair-online", Ui.Surface));
         if (repairPreview is { } preview)
         {
             body.Add(Ui.Text($"{preview.Recovered} recovered; {preview.Unresolved} unresolved. Review before applying.", 15, true));
@@ -100,9 +99,8 @@ public sealed partial class MainPage
                 using var file = await files.PickAsync(cancellation.Token); if (file == null) return;
                 incoming = (await ReadSource(file, data.Source.Edition, ImportLayer.Points, cancellation.Token)).Dataset;
             }
-            else if (provider == "cached") incoming = (await BsDataClient.ReadCached(BsDataClient.CachedArchive(data,
-                Path.Combine(workspace!.Repository.DirectoryPath, "sources")) ?? throw new InvalidDataException("No cached BSData archive. Choose a local source or download one."), progress, cancellation.Token)).Dataset;
-            else incoming = (await workspace!.Library.DownloadAsync(true, data.Source.Edition, null, progress, cancellation.Token)).Dataset;
+            else incoming = (await BsDataClient.ReadCached(BsDataClient.CachedArchive(data,
+                Path.Combine(workspace!.Repository.DirectoryPath, "sources")) ?? throw new InvalidDataException("No cached BSData archive. Choose a local source."), progress, cancellation.Token)).Dataset;
             var preview = await workspace!.Library.PreviewRepairAsync(incoming, cancellation.Token);
             var impacts = await Task.Run(() => workspace.Repository.LoadArmies().Select(a => new ArmyImpact(a.Name,
                 ArmyCalculator.Calculate(a, data), ArmyCalculator.Calculate(a, preview.Dataset), a.Limit)).ToList(), cancellation.Token);

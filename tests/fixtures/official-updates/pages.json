@@ -1,0 +1,254 @@
+{
+  "FormatVersion": 1,
+  "Pages": [
+    {
+      "Name": "one entry",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null\"])</script><script>self.__next_f.push([1, \", {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": false,
+      "Paired": [
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000001",
+          "Kind": "Errata",
+          "Version": "v1.7",
+          "Date": "2026-12-09",
+          "Heading": "Twin",
+          "Body": "Add a hat."
+        }
+      ],
+      "Unpaired": []
+    },
+    {
+      "Name": "accents, quotes, bullets, versions, text row and split chunks",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Tall Gardener, K\u00e2hl\u2019s Rule</span><span>Change to:\n\n\u2018Each gardener near the old pond has -1 to rolls (3+).\u2019\n\u25aa K\u00e2hl\u2019s caf\u00e9: walk 9&quot; &amp; rest.\n\u25a0 Second  bullet \u2013 5\u00b2 tiles.</span></div><div><span class=\"mb-2 text-lg\">Small Gardener</span><span>Add <!-- --><b>a h<!-- --><b>at. 2 times$5</span></div><div><span class=\"mb-2 text-lg\">Can \u201ctwo\u201d gardeners share 1 pond?</span><span>No.</span></div><div><span class=\"mb-2 text-lg\">Can \u201ctwo\u201d gardeners share 1 pond?</span><span>No.</span></div><div><span class=\"mb-2 text-lg\">Far Gardener</span><span>\ud83d\ude00 Add \u2018Green\nHat\u2019.</span></div></main><script>self.__next_f.push([1, \"2a:T8e,Change to:\\n\\n\\u2018Each gardener near the old pond has -1 to rolls (3+).\\u2019\\n\\u25aa K\\u00e2hl\\u2019s caf\\u00e9: walk 9\\\" & rest.\\n\\u25a0 Second  bullet \\u2013 5\\u00b2 tiles.1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Tall  Gardener,\\\\n K\\u00e2hl\\u2019s Rule\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"$L2a\\\"]}]]}]}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000002\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": [\\\"$\\\", \\\"i\\\", null, {\\\"children\\\": \\\"Small Gardener\\\"}]}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add \\\", [\\\"$\\\", \\\"b\\\", \\\"1\\\", {\\\"children\\\": \\\"a h\\\"}], \\\"at. \\\", 2, null, false, \\\"$undefined\\\", \\\" times\\\", \\\"$$5\\\"]}]]}]}]]]}]]}], [\\\"$\\\", \\\"div\\\", \\\"1\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.6 - October 23, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-000\"])</script><script>self.__next_f.push([1, \"0-4000-8000-000000000385\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"FAQs\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000003\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Can \\u201ctwo\\u201d gardeners share 1 pond?\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"  No.\\u00a0\\\"]}]]}]}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000003\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Can \\u201ctwo\\u201d gardeners share 1 pond?\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"  No.\\u00a0\\\"]}]]}]}]]]}]]}], [\\\"$\\\", \\\"div\\\", \\\"2\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.6 - October 23, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000386\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000004\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Far Gardener\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"\\ud83d\\ude00 Add \\u2018Green\\\\nHat\\u2019.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": false,
+      "Paired": [
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000001",
+          "Kind": "Errata",
+          "Version": "v1.7",
+          "Date": "2026-12-09",
+          "Heading": "Tall Gardener, K\u00e2hl\u2019s Rule",
+          "Body": "Change to:\n\n\u2018Each gardener near the old pond has -1 to rolls (3+).\u2019\n\u25aa K\u00e2hl\u2019s caf\u00e9: walk 9\" & rest.\n\u25a0 Second  bullet \u2013 5\u00b2 tiles."
+        },
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000002",
+          "Kind": "Errata",
+          "Version": "v1.7",
+          "Date": "2026-12-09",
+          "Heading": "Small Gardener",
+          "Body": "Add a hat. 2 times$5"
+        },
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000003",
+          "Kind": "FAQ",
+          "Version": "v1.6",
+          "Date": "2026-10-23",
+          "Heading": "Can \u201ctwo\u201d gardeners share 1 pond?",
+          "Body": "No."
+        },
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000004",
+          "Kind": "Errata",
+          "Version": "v1.6",
+          "Date": "2026-10-23",
+          "Heading": "Far Gardener",
+          "Body": "\ud83d\ude00 Add \u2018Green\nHat\u2019."
+        }
+      ],
+      "Unpaired": []
+    },
+    {
+      "Name": "with an equal copy",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Tall Gardener, K\u00e2hl\u2019s Rule</span><span>Change to:\n\n\u2018Each gardener near the old pond has -1 to rolls (3+).\u2019\n\u25aa K\u00e2hl\u2019s caf\u00e9: walk 9&quot; &amp; rest.\n\u25a0 Second  bullet \u2013 5\u00b2 tiles.</span></div><div><span class=\"mb-2 text-lg\">Small Gardener</span><span>Add <!-- --><b>a h<!-- --><b>at. 2 times$5</span></div><div><span class=\"mb-2 text-lg\">Can \u201ctwo\u201d gardeners share 1 pond?</span><span>No.</span></div><div><span class=\"mb-2 text-lg\">Can \u201ctwo\u201d gardeners share 1 pond?</span><span>No.</span></div><div><span class=\"mb-2 text-lg\">Far Gardener</span><span>\ud83d\ude00 Add \u2018Green\nHat\u2019.</span></div></main><script>self.__next_f.push([1, \"1c:R\\n1c:o491,2a:T8e,Change to:\\n\\n\\u2018Each gardener near the old pond has -1 to rolls (3+).\\u2019\\n\\u25aa K\\u00e2hl\\u2019s caf\\u00e9: walk 9\\\" & rest.\\n\\u25a0 Second  bullet \\u2013 5\\u00b2 tiles.1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Tall  Gardener,\\\\n K\\u00e2hl\\u2019s Rule\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"$L2a\\\"]}]]}]}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000002\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": [\\\"$\\\", \\\"i\\\", null, {\\\"children\\\": \\\"Small Gardener\\\"}]}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add \\\", [\\\"$\\\", \\\"b\\\", \\\"1\\\", {\\\"children\\\": \\\"a h\\\"}], \\\"at. \\\", 2, null, false, \\\"$undefined\\\", \\\" times\\\", \\\"$$5\\\"]}]]}]}]]]}]]}], [\\\"$\\\", \\\"div\\\", \\\"1\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.6 - October 23, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-001c:o492,00-4000-8000-000000000385\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"FAQs\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000003\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Can \\u201ctwo\\u201d gardeners share 1 pond?\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"  No.\\u00a0\\\"]}]]}]}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000003\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Can \\u201ctwo\\u201d gardeners share 1 pond?\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"  No.\\u00a0\\\"]}]]}]}]]]}]]}], [\\\"$\\\", \\\"div\\\", \\\"2\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.6 - October 23, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000386\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000004\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Far Gardener\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"\\ud83d\\ude00 Add \\u2018Green\\\\nHat\\u2019.\\\"]}]]}]}]\"])</script><script>self.__next_f.push([1, \"]]}]]}]]}]\\n2a:T8e,Change to:\\n\\n\\u2018Each gardener near the old pond has -1 to rolls (3+).\\u2019\\n\\u25aa K\\u00e2hl\\u2019s caf\\u00e9: walk 9\\\" & rest.\\n\\u25a0 Second  bullet \\u2013 5\\u00b2 tiles.1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Tall  Gardener,\\\\n K\\u00e2hl\\u2019s Rule\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"$L2a\\\"]}]]}]}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000002\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": [\\\"$\\\", \\\"i\\\", null, {\\\"children\\\": \\\"Small Gardener\\\"}]}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add \\\", [\\\"$\\\", \\\"b\\\", \\\"1\\\", {\\\"children\\\": \\\"a h\\\"}], \\\"at. \\\", 2, null, false, \\\"$undefined\\\", \\\" times\\\", \\\"$$5\\\"]}]]}]}]]]}]]}], [\\\"$\\\", \\\"div\\\", \\\"1\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.6 - October 23, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000385\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"FAQs\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000003\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Can \\u201ctwo\\u201d gardeners share 1 pond?\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"  No.\\u00a0\\\"]}]]}]}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000003\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Can \\u201ctwo\\u201d gardeners share 1 pond?\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"  No.\\u00a0\\\"]}]]}]}]]]}]]}], [\\\"$\\\", \\\"div\\\", \\\"2\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.6 - October 23, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000386\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000004\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Far Gardener\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"\\ud83d\\ude00 Add \\u2018Green\\\\nHat\\u2019.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": false,
+      "Paired": [
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000001",
+          "Kind": "Errata",
+          "Version": "v1.7",
+          "Date": "2026-12-09",
+          "Heading": "Tall Gardener, K\u00e2hl\u2019s Rule",
+          "Body": "Change to:\n\n\u2018Each gardener near the old pond has -1 to rolls (3+).\u2019\n\u25aa K\u00e2hl\u2019s caf\u00e9: walk 9\" & rest.\n\u25a0 Second  bullet \u2013 5\u00b2 tiles."
+        },
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000002",
+          "Kind": "Errata",
+          "Version": "v1.7",
+          "Date": "2026-12-09",
+          "Heading": "Small Gardener",
+          "Body": "Add a hat. 2 times$5"
+        },
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000003",
+          "Kind": "FAQ",
+          "Version": "v1.6",
+          "Date": "2026-10-23",
+          "Heading": "Can \u201ctwo\u201d gardeners share 1 pond?",
+          "Body": "No."
+        },
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000004",
+          "Kind": "Errata",
+          "Version": "v1.6",
+          "Date": "2026-10-23",
+          "Heading": "Far Gardener",
+          "Body": "\ud83d\ude00 Add \u2018Green\nHat\u2019."
+        }
+      ],
+      "Unpaired": []
+    },
+    {
+      "Name": "no date",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"childr\"])</script><script>self.__next_f.push([1, \"en\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": false,
+      "Paired": [],
+      "Unpaired": [
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000001",
+          "Kind": "Errata",
+          "Version": "",
+          "Date": "",
+          "Heading": "Twin",
+          "Body": "Add a hat."
+        }
+      ]
+    },
+    {
+      "Name": "unknown group",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null\"])</script><script>self.__next_f.push([1, \", {\\\"children\\\": \\\"Notes\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": false,
+      "Paired": [],
+      "Unpaired": [
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000001",
+          "Kind": "",
+          "Version": "v1.7",
+          "Date": "2026-12-09",
+          "Heading": "Twin",
+          "Body": "Add a hat."
+        }
+      ]
+    },
+    {
+      "Name": "an entry without its own ID has the ID of its group",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}],\"])</script><script>self.__next_f.push([1, \" [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": false,
+      "Paired": [
+        {
+          "EntryId": "00000000-0000-4000-8000-000000000384",
+          "Kind": "Errata",
+          "Version": "v1.7",
+          "Date": "2026-12-09",
+          "Heading": "Twin",
+          "Body": "Add a hat."
+        }
+      ],
+      "Unpaired": []
+    },
+    {
+      "Name": "a copy with other wording",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1c:R\\n1c:o107,1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null1c:o108,, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a cap.\\\"]}]]}]}]\"])</script><script>self.__next_f.push([1, \"]]}]]}]]}]\\n1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "other visible wording",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a cap.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null\"])</script><script>self.__next_f.push([1, \", {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "an entry missing in the data",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div><div><span class=\"mb-2 text-lg\">Far Gardener</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null\"])</script><script>self.__next_f.push([1, \", {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "no page data",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "cut off in a script",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null\"])</script><script>self.__next_f.push([1, \", {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "a missing chunk",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "a sized row that is cut off",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"ch\"])</script><script>self.__next_f.push([1, \"ildren\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n9:Tff,short\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "an unknown row type",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"\"])</script><script>self.__next_f.push([1, \"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n9:A3,abc\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "an unknown chunk",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([7, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null\"])</script><script>self.__next_f.push([1, \", {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "a row with two values",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a cap.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "a missing reference",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", n\"])</script><script>self.__next_f.push([1, \"ull, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"$L77\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "a reference to itself",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"5:[\\\"$L5\\\"]\\n1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h\"])</script><script>self.__next_f.push([1, \"3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"$L5\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "an unknown layout",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\"])</script><script>self.__next_f.push([1, \"\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": \\\"More.\\\"}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "one ID with two texts",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a scarf.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - December 9, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null, {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"\"])</script><script>self.__next_f.push([1, \"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a scarf.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    },
+    {
+      "Name": "an impossible date",
+      "Html": "<!DOCTYPE html><html><head><title>Garden</title></head><body><main><div><span class=\"mb-2 text-lg\">Twin</span><span>Add a hat.</span></div></main><script>self.__next_f.push([1, \"1b:[\\\"$\\\", \\\"main\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"div\\\", \\\"0\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"v1.7 - February 30, 2026\\\"}], [\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000384\\\", {\\\"children\\\": [[\\\"$\\\", \\\"h2\\\", null, {\\\"children\\\": \\\"Codex: Gardens\\\"}], [\\\"$\\\", \\\"h3\\\", null\"])</script><script>self.__next_f.push([1, \", {\\\"children\\\": \\\"Errata\\\"}], [[\\\"$\\\", \\\"div\\\", \\\"00000000-0000-4000-8000-000000000001\\\", {\\\"children\\\": [\\\"$\\\", \\\"div\\\", null, {\\\"children\\\": [[\\\"$\\\", \\\"span\\\", null, {\\\"className\\\": \\\"mb-2 text-lg\\\", \\\"children\\\": \\\"Twin\\\"}], [\\\"$\\\", \\\"span\\\", null, {\\\"children\\\": [\\\"Add a hat.\\\"]}]]}]}]]]}]]}]]}]\\n\"])</script></body></html>",
+      "Refused": true,
+      "Paired": [],
+      "Unpaired": []
+    }
+  ]
+}

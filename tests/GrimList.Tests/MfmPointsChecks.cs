@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Net;
 using GrimList.Application;
 using GrimList.Core;
@@ -32,18 +31,6 @@ internal static class MfmPointsChecks
     private static Dataset Catalogue() => new(Bs, [new("Dark Angels", "Deathwing Knights", [new(5, 240), new(5, 260, 3)],
         Profile: new(Notes: "Catalogue datasheet"), PointsSource: Bs, ProfileSource: Bs)]);
     private static Dataset Prices() => MfmMirrorParser.Parse(Yaml, Mirror).Dataset;
-    private static byte[] Zip(params (string Name, string Text)[] files)
-    {
-        using var output = new MemoryStream();
-        using (var zip = new ZipArchive(output, ZipArchiveMode.Create, true))
-        {
-            using (var manifest = new StreamWriter(zip.CreateEntry("snapshot/data/meta.yaml").Open()))
-                manifest.Write("version: \"1.5\"\nfactions:\n" + string.Join("\n", files.Select(f => "  - " + Path.GetFileNameWithoutExtension(f.Name))) + "\n");
-            foreach (var file in files)
-            { using var writer = new StreamWriter(zip.CreateEntry("snapshot/data/" + file.Name).Open()); writer.Write(file.Text); }
-        }
-        return output.ToArray();
-    }
     public static void Run(Action<string, Action> test, string root)
     {
         test("Real MFM 1.5 Dark Angels snapshot parses Deathwing 255/275 copy tiers", () =>
@@ -139,29 +126,6 @@ internal static class MfmPointsChecks
             var parsed = MfmMirrorParser.Parse(withExtra, Mirror);
             Check(parsed.Dataset.Units.Count == 1 && parsed.Warnings.Any(w => w.Contains("Composite squad")), "Add-on imported as base points");
         });
-        test("MFM download pins archive revision, caches provenance and rejects partial corruption", () =>
-        {
-            var archive = Zip(("dark-angels.yaml", Yaml)); var paths = new List<string>();
-            using var client = new HttpClient(new FixtureHandler(request =>
-            {
-                paths.Add(request.RequestUri!.AbsoluteUri);
-                return new(HttpStatusCode.OK) { Content = request.RequestUri.Host == "api.github.com"
-                    ? new StringContent("[{\"sha\":\"" + Sha + "\"}]") : new ByteArrayContent(archive) };
-            }));
-            var result = new MfmMirrorClient(client).Download(Path.Combine(root, "mfm-download")).GetAwaiter().GetResult();
-            Check(paths.Last().EndsWith("/zip/" + Sha) && File.Exists(Path.Combine(result.CacheDirectory, "repository.zip")), "Not pinned/cached");
-            Check(result.Dataset.Units[0].PointsSource!.Url.Contains(Sha) && result.Dataset.Source.ContentHash.Length == 64, "No provenance");
-            Reject(() => MfmMirrorClient.ReadArchive(Zip(("dark-angels.yaml", Yaml), ("orks.yaml", "invalid")), Mirror));
-            Reject(() => MfmMirrorClient.ReadArchive(Zip(("wrong-name.yaml", Yaml)), Mirror));
-            var missing = Zip(("dark-angels.yaml", Yaml));
-            using (var stream = new MemoryStream())
-            {
-                stream.Write(missing); stream.Position = 0;
-                using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, true))
-                    zip.Entries.Single(e => e.Name == "dark-angels.yaml").Delete();
-                Reject(() => MfmMirrorClient.ReadArchive(stream.ToArray(), Mirror));
-            }
-        });
         test("MFM separates native and allied contexts and flags duplicate native records", () =>
         {
             var first = Yaml[Yaml.IndexOf("  - name:", StringComparison.Ordinal)..];
@@ -171,31 +135,16 @@ internal static class MfmPointsChecks
             Check(parsed.Warnings.Any(w => w.Contains("multiple MFM contexts")), "Context warning missing");
             Reject(() => MfmMirrorParser.Parse(Yaml + "\n" + first, Mirror));
         });
-        test("Shared update combines catalogue with MFM; failure is visible and cancellation propagates", () =>
+        test("The online points download accepts only 10th edition and sends no other request", () =>
         {
-            var bsArchive = AllArmyChecks.Zip();
-            var mfmYaml = Yaml.Replace("Dark Angels", "Space Marines").Replace("dark-angels", "space-marines").Replace("Deathwing Knights", "Captain").Replace("models: 5", "models: 1");
-            foreach (var fail in new[] { false, true })
-            {
-                using var client = new HttpClient(new FixtureHandler(request =>
-                {
-                    var mirror = request.RequestUri!.AbsoluteUri.Contains("wh40k-11e-mfm");
-                    if (mirror && fail) return new(HttpStatusCode.Forbidden);
-                    return new(HttpStatusCode.OK) { Content = request.RequestUri.Host == "api.github.com"
-                        ? new StringContent("[{\"sha\":\"" + Sha + "\",\"commit\":{\"committer\":{\"date\":\"2026-10-07T00:00:00Z\"}}}]")
-                        : new ByteArrayContent(mirror ? Zip(("space-marines.yaml", mfmYaml)) : bsArchive) };
-                }));
-                var download = new LibraryDownloadClient(client).Download(true, "11", null, Path.Combine(root, "mfm-combined-" + fail)).GetAwaiter().GetResult();
-                Check(download.Dataset.Units.Single(u => u.Faction == "Space Marines" && u.Name == "Captain").Options[0].Points == (fail ? 80 : 255), "Combined update missing overlay");
-                Check(!fail || download.Warnings.Any(w => w.Contains("could not be refreshed")), "Silent failure");
-                if (!fail)
-                {
-                    var cancelled = false;
-                    try { new LibraryDownloadClient(client).Download(true, "11", null, root, cancellation: new CancellationToken(true)).GetAwaiter().GetResult(); }
-                    catch (OperationCanceledException) { cancelled = true; }
-                    Check(cancelled, "Cancellation swallowed");
-                }
-            }
+            var hosts = new List<string>();
+            using var client = new HttpClient(new FixtureHandler(request => { hosts.Add(request.RequestUri!.Host); return new(HttpStatusCode.Forbidden); }));
+            var download = new LibraryDownloadClient(client); var cache = Path.Combine(root, "official-only");
+            foreach (var edition in new[] { "11", "" }) Reject(() => download.Download(edition, null, cache).GetAwaiter().GetResult());
+            Check(hosts.Count == 0, "An unsupported edition reached the network");
+            try { download.Download("10", null, cache).GetAwaiter().GetResult(); throw new Exception("Failed response accepted"); }
+            catch (HttpRequestException) { }
+            Check(hosts.Count > 0 && hosts.All(h => h.EndsWith("warhammer-community.com", StringComparison.Ordinal)) && !Directory.Exists(cache), "Not the official source");
         });
     }
 }

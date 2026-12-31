@@ -28,6 +28,9 @@ public record EditorContext(string ArmyId = "", string? EntryId = null, int? Mod
 // without transactional revision tracking use null and retain uncached recovery.
 public sealed record LoadedLibrary(Dataset? Dataset, string? Revision = null);
 
+/// <summary>An earlier library kept in the history. ImportedAt is a round-trip UTC time.</summary>
+public sealed record StoredLibraryVersion(string Id, string Name, string Version, string ImportedAt);
+
 public interface IArmyRepository : IDisposable
 {
     string DirectoryPath { get; }
@@ -54,6 +57,15 @@ public interface IArmyRepository : IDisposable
     }
     EditorContext LoadContext();
     void SaveContext(EditorContext context);
+    // Time and source statuses of the last finished sync check, as JSON. Must not
+    // change the library revision. Null means never checked.
+    string? LoadSyncStatus() => null;
+    void SaveSyncStatus(string json) { }
+    // Earlier versions that have a snapshot, newest first, without the active one.
+    // Must not read whole snapshots.
+    IReadOnlyList<StoredLibraryVersion> LibraryVersions(int limit) => [];
+    // Null when the ID is unknown or has no snapshot. A damaged snapshot throws InvalidDataException.
+    Dataset? LoadLibraryVersion(string id) => null;
 }
 
 public interface IPlatformPaths

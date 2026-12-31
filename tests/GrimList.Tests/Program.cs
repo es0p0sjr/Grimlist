@@ -120,6 +120,10 @@ void Equal<T>(T expected, T actual) { if (!Equals(expected, actual)) throw new E
 void Reject(Action action) { try { action(); } catch (InvalidDataException) { return; } throw new Exception("Invalid import was accepted"); }
 if (args.Contains("--library-source-links-only")) { LibrarySourceLinkChecks.Run(Test, root); Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
 if (args.Contains("--published-points-only")) { PublishedPointsChecks.Run(Test, root); Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
+if (args.Contains("--library-sync-only")) { LibrarySyncChecks.Run(Test, root); LibraryRestoreChecks.Run(Test, root); Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
+if (args.Contains("--datasheet-package-only")) { DatasheetPackageChecks.Run(Test, root); Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
+if (args.Contains("--official-errata-only")) { OfficialErrataChecks.Run(Test, root); ErrataOperationsChecks.Run(Test, root); Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
+if (args.Contains("--data-package-only")) { DataPackageChecks.Run(Test, root); BundledEntriesChecks.Run(Test, root); Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
 if (args.Contains("--packaged-library-only")) { BootstrapChecks.RunPackaged(Test, root); Console.WriteLine($"Artifacts: {root}"); return failures == 0 ? 0 : 1; }
 var custodesInput = Array.IndexOf(args, "--custodes-upgrade-input");
 CustodesUpgradeChecks.Run(Test, root, custodesInput >= 0 ? args[custodesInput + 1] : null);
@@ -652,6 +656,13 @@ EnhancementDefenceChecks.Run(Test, args, root);
 SelectionLimitChecks.Run(Test, root, args);
 
 ApplicationChecks.Run(Test, root);
+LibrarySyncChecks.Run(Test, root);
+DataPackageChecks.Run(Test, root);
+OfficialErrataChecks.Run(Test, root);
+ErrataOperationsChecks.Run(Test, root);
+BundledEntriesChecks.Run(Test, root);
+DatasheetPackageChecks.Run(Test, root);
+LibraryRestoreChecks.Run(Test, root);
 ArmyRuleCoverageChecks.Run(Test, root);
 LibrarySearchChecks.Run(Test, root);
 PerformanceChecks.Run(Test, root);

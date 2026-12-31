@@ -15,10 +15,11 @@ public sealed partial class MainPage
         var k when k.StartsWith("PSYCHIC") || k.StartsWith("EXTRA ATTACKS") => "#D9BEFF",
         _ => "#A8D8FF"
     });
-    private async Task ShowReference(string title, IEnumerable<RuleDefinition> definitions)
+    private async Task ShowReference(string title, IEnumerable<RuleDefinition> definitions, IReadOnlyList<OfficialNoticeLine>? notices = null)
     {
         var body = new VerticalStackLayout { Padding = 18, Spacing = 14 };
         body.Add(Ui.Text(title, 23, true)); body.Add(Ui.Text("RULE REFERENCE", 12, colour: Ui.Muted));
+        if (notices is { Count: > 0 }) body.Add(Ui.Notices(notices));
         var rules = definitions.ToList();
         if (rules.Count == 0) body.Add(Ui.Text("No additional rule text in this library."));
         foreach (var rule in rules)
@@ -61,7 +62,8 @@ public sealed partial class MainPage
         if (entry.Enhancement is { } chosen)
         {
             var card = usage.SelectedCard;
-            body.Add(Ui.Fold("Selected: " + chosen.Name, () => Ui.Text(card?.DisplayText ?? "Rule text unavailable in this library."), Ui.Dark(Accent),
+            body.Add(Ui.Fold("Selected: " + (card is { SourceName: not null } ? card.Name : chosen.Name), () => Ui.WithNotice(OfficialNotices.CardLines(Session.Dataset, card),
+                Ui.Text(card?.DisplayText ?? "Rule text unavailable in this library.")), Ui.Dark(Accent),
                 chosen.Detachment + (card != null ? " · " + card.Cost : "")));
             if (!playMode) body.Add(Action("Remove enhancement / upgrade", () => Session.RunAsync(s => s.SelectEnhancement(entry.Id, null)), "remove-enhancement", Ui.Surface));
         }
@@ -75,7 +77,7 @@ public sealed partial class MainPage
         foreach (var option in presentation.Options)
         {
             var card = option.Card;
-            var choice = new EnhancementSelection(card.Detachment, card.Name);
+            var choice = Enhancements.Selection(card);
             var selected = option.Selected; var reason = option.Rejection;
             var row = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 5 };
             var button = Action((selected ? "✓ " : "") + card.Name + " · " + card.Cost,
@@ -85,7 +87,7 @@ public sealed partial class MainPage
                         s.ToggleEnhancement(entryId, choice);
                 }), "enhancement-" + card.Name, selected ? Accent : Ui.Input);
             button.IsEnabled = reason == null; button.Opacity = reason == null ? 1 : .4;
-            row.Add(button); row.Add(Ui.Button("ⓘ", async () => await ShowReference(card.Name, [new(card.Name, card.DisplayText)]), "enhancement-info-" + card.Name, Ui.Surface, true), 1);
+            row.Add(button); row.Add(Ui.Button("ⓘ", async () => await ShowReference(card.Name, [new(card.Name, card.DisplayText)], OfficialNotices.CardLines(library, card)), "enhancement-info-" + card.Name, Ui.Surface, true), 1);
             body.Add(row); body.Add(Ui.Text(reason ?? Enhancements.Kind(card) + " · " + card.Detachment, 12, colour: Ui.Muted));
         }
     }

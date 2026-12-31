@@ -34,11 +34,12 @@ Terms used in the code and docs. Game terms are explained only as far as the app
 
 | Term | Meaning |
 | --- | --- |
-| BSData | Community catalogues on GitHub; the main source of units and rules. |
+| BSData | Community catalogues; the main source of the installed units and rules. The GitHub repositories were removed, so only local files can be imported. |
 | CAT, GST | BSData catalogue and game-system files. |
 | MFM | Munitorum Field Manual: the published points document. |
-| MFM mirror | The `BSData/wh40k-11e-mfm` repository with parsed points. It can lag the official document. |
-| Wahapedia | Reference site used for stratagems and rules text. |
+| MFM mirror | The former `BSData/wh40k-11e-mfm` repository with parsed points. It was removed; the name remains in stored source records. |
+| Wahapedia | Reference site used for stratagems and rules text. **Sync data** downloads its Stratagem export. |
+| 40kdc-data | Community unit data, used only in local units packages while its [licence is open](data-and-storage.md#open-data-risks). |
 | Yellowscribe | External service that turns a `.ros` file into a Tabletop Simulator code. |
 | Edition | The game edition, stored as text: `"10"` or `"11"`. |
 
@@ -54,6 +55,13 @@ Terms used in the code and docs. Game terms are explained only as far as the app
 | Revision | A random value that changes when library content changes. Used to reject stale previews. |
 | Import layer | What an import may change: `Points`, `Profiles` or `Combined`. |
 | Preview, apply | Review an import, then commit it. |
+| Sync data | The button that checks GrimList data and Wahapedia Stratagems, reads official wording that approved errata still need, and shows one review (`LibrarySync`). |
+| Data package | `grimlist-data-11e.json` (format 2): official prices, costs, the errata checklist and the approved errata. Shown as **GrimList data**. |
+| Points package | `mfm-points.json` (format 1): unit prices only, kept for installed apps. |
+| Units package | A data package that also has datasheets from 40kdc-data. Local use only. |
+| Errata checklist | The list of official changes and FAQs behind the notices (`Dataset.OfficialChanges`). It has no rules text. |
+| Errata layer | The approved official errata written into a library, with the original values, so that they can be taken out again (`Dataset.Errata`). |
+| Needs a check | Review entries that could not be applied. Their installed values stay. |
 | Reference card | A displayed rule, stratagem or enhancement (`ReferenceCard`). |
 | Coverage | How completely a source describes a scope. |
 | Rules pack | A versioned override that survives catalogue updates. |

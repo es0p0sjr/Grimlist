@@ -1,0 +1,136 @@
+﻿# . c44731d367e793dbca86a314ccfe2c8ac9df1e23
+ M d6c4dc7299b02680660f580f037792deb9543f07 AGENTS.md
+ M 392a3e57da5096867d4ba804616ad898a7c01ea3 README.md
+ M a3824e2924a54b5ac433c32c76777725bfbfc89a docs/android-architecture.md
+ M 787d07e9fdb2d6bcf6fe565de1af414e9630cc51 docs/architecture.md
+ M cef90174d7e7c519f5a7fbaa7446c3a87de7e067 docs/codebase-structure.md
+ M e50c29e5201bd8691c6f4f7027201a8361f58141 docs/conventions.md
+ M 771a578e3d701175d24af45f0bb80c3f9d1639e8 docs/data-and-storage.md
+ M a0a543000174064ea00249130d25bf6b90d4604b docs/data-model.md
+ M fe3d6829fa1d62d98dda019dc2a83e71476e40da docs/deployment.md
+ M 5c2e0819d37bbf55a7ea90c4f1aec16ba9cf8561 docs/development.md
+ M d51a54ac5c810d0ace6dba6c382cafe6afa992b7 docs/effective-datasheets.md
+ M 35ee147f1fcbbee0cf28b0778e067b78fb3a2215 docs/glossary.md
+ M 4e3445b935bfbbdc93091431239d26ac2718d6fb docs/interfaces.md
+ M 9f11d4d8b139dab74ef4f6178e1a09a162a4ed8f docs/reference-acquisition.md
+ M b71db327edf6f338de374e448ed509d099318292 docs/rules-packs.md
+ M 57a447891177d743ab99eb88df620f1d9c45071c docs/testing.md
+ M dfa3504e27ccafff530f835c430dec00ca93ebd6 docs/user-guide.md
+ M 3d2320b74ff7dc4c4462804004c444c612bd8163 plans/DataManage/plan_01_sync_foundation/plan.md
+ M d2d2d065e74d49844dc9b91362de228cecc6cc0d plans/DataManage/plan_01_sync_foundation/state.md
+ M ccb115d2aa9cb18b0b4d00efe19ab3d31662a2aa plans/DataManage/plan_02_costs_and_errata/plan.md
+ M ca176dfc022d98676418fe9830417aa91c27d00b plans/DataManage/plan_02_costs_and_errata/state.md
+ M a186e3c8fd13f42a156b3baa72edb7c2b2979930 plans/DataManage/plan_03_units_and_closeout/plan.md
+ M dc79b7c6c07b2346a44e4ed0e3343e6606758168 plans/DataManage/plan_03_units_and_closeout/prompt-03-datasheets-in-app.md
+ M 67025ef7e031b6019b270bad018e05e1fce708f9 plans/DataManage/plan_03_units_and_closeout/state.md
+ M 8dd5207f4f60f72b8f9efd1a780b691e19cf17ea plans/DataManage/program.md
+ M 65a0551062a6295570428d6716473419ad9a2b2b plans/DataManage/program_state.md
+ M 521d680eac2f483ae83cb24a08f5ad40432af7dc scripts/Test-WeaponRulesAndroid.py
+ M a79f512db4de14119dbc782d1ddbb8690348cbd9 src/GrimList.Application/BootstrapRelease.cs
+ M 80290b6dfbc33e986a80a44b12dc385f6d6fe099 src/GrimList.Application/BsDataClient.cs
+ M d3e7f9204f29e2e7b6799a80f6bfe53821f51c83 src/GrimList.Application/CustodesLibraryUpgrade.cs
+ M f770853b671c6c987c9b4a508c955d8ea720aeaf src/GrimList.Application/FactionLibrary.Dependencies.cs
+ M 0277a636b4234154800546982a9288a1d429d4ae src/GrimList.Application/FactionLibrary.cs
+ M 37ac908565dc5c5ef22a830e35e8be4972535578 src/GrimList.Application/GrimList.Application.csproj
+ M 94a03717c131b58a2ff226617e356bb988286c75 src/GrimList.Application/LibraryDownloadClient.cs
+ M 3bb53a795f5ed1ec6eefc799ff2124b7ca5dd2bc src/GrimList.Application/LibraryRecoveryVersion.cs
+ M 97dc8b95c87c68f3a1917458916df79d51294870 src/GrimList.Application/LibraryWorkflow.cs
+ D missing src/GrimList.Application/MfmMirrorClient.cs
+ M d43d3fa7ae2438b430b813d6c836edf5e52dcf01 src/GrimList.Application/PublishedPointsRelease.cs
+ M de91264b13026ecc741d3bc11c95298bcaf92550 src/GrimList.Application/ReferenceRevisionRecovery.cs
+ D missing src/GrimList.Application/StratagemReferenceClient.cs
+ M 367bbdec70c0fc2dadddf89787018b9e33a9a011 src/GrimList.Application/WahapediaStratagemExport.cs
+ M ff290677d0d98c6fd61472bf66b79644d61a64e6 src/GrimList.Application/WeaponMetadataRecovery.cs
+ M 71af287e8f46005c206fe73404abb6d42468364a src/GrimList.Core/DatasetMerge.cs
+ M a3ca50cda704ced279f8a7dede2eac55e0ca8568 src/GrimList.Core/DetachmentCatalogue.cs
+ M 22c59fcdb38f1f0ec1fb4a12f7925943ccb401b3 src/GrimList.Core/DetachmentLifecycle.cs
+ M 3dbc6f7426b1818ed8226505583c9f3149bbb3c4 src/GrimList.Core/Models.cs
+ M 90718e7dd15a384b2acfac260251889506ad3f55 src/GrimList.Core/ReferenceCatalogueCompatibility.cs
+ M 971fd308df27c7169b68f473697a370b628c272d src/GrimList.Core/ReferenceData.cs
+ M 4ac5c17e48168c2b9c03d8e6a5626b862b7b68ea src/GrimList.Core/ReferenceIndex.cs
+ M aee43a60e0c6d749316e961eaf72207a4f51113f src/GrimList.Core/ReferenceModel.cs
+ M 9cf12ed959e3d42faeeab4d39ad96697f5ff445c src/GrimList.Core/RulesPacks.cs
+ M baf711682d19e128e2d6b7707c6a220bcbd3f7f5 src/GrimList.Core/YellowscribeExport.cs
+ M 5f7010aa6c9c8b1668727b01265ecb755f30608d src/GrimList.Desktop/App.xaml
+ M 883395d1d6b6b2986b2de08002828a7597d6689f src/GrimList.Desktop/App.xaml.cs
+ M 560c3634addb70d520e9154206afbe608e1345f7 src/GrimList.Desktop/DetachmentSelector.xaml
+ M a2dd4ff669613b4ceb934b362af1f92c932a3192 src/GrimList.Desktop/DetachmentSelector.xaml.cs
+ M 7abec46e8e4d8759913a434bfc574b01848262c8 src/GrimList.Desktop/ImportWindow.xaml
+ M 52fc046546e9a104a93af43ecc0e46f0df9680a1 src/GrimList.Desktop/ImportWindow.xaml.cs
+ M a0d34e4f0eb537044fd03b7cc8161be1b7a55d68 src/GrimList.Desktop/MainWindow.Enhancements.cs
+ M 36f8574648c835942998e746834dc91178bb9d50 src/GrimList.Desktop/MainWindow.xaml
+ M 7783fde2d100f53f49c802fdc6ef873e8b569c17 src/GrimList.Desktop/MainWindow.xaml.cs
+ M 825ff12b4d0a3b43bc9725ef1f3cfee85c3c7ff5 src/GrimList.Desktop/PricingRepairWindow.xaml
+ M ed5ebec423a3314d83d4746c975a91b85e2cfad2 src/GrimList.Desktop/PricingRepairWindow.xaml.cs
+ M 94916fd642d11537c642feae9e0605854fa9352b src/GrimList.Desktop/RosterPdf.cs
+ M 898f5225790ffad52ff25768b11e3c6e15c45db5 src/GrimList.Desktop/SmokeChecks.cs
+ M c51e11f2e92315c1b8e41b6f84c83d1ca6c0512c src/GrimList.Mobile/MainPage.DataTools.cs
+ M 7a8024fb8e29f476a393c4d353531e1f9a0b0458 src/GrimList.Mobile/MainPage.Library.cs
+ M 62657ea1b0842dfa9a4adf3e8adce5b76359017c src/GrimList.Mobile/MainPage.Menu.cs
+ M 3c81f50773901f6976d5becfb6fbc9e890178ac6 src/GrimList.Mobile/MainPage.References.cs
+ M 9eea467d54943efcc711fe0e53c38ce7cfe87130 src/GrimList.Mobile/MainPage.Rules.cs
+ M 45134b3f418c14423ba7cf0d7828104a43dff40a src/GrimList.Mobile/MainPage.Unit.cs
+ M b021b68b2a3242770de8f9ddade20f493f9f2427 src/GrimList.Mobile/MainPage.cs
+ M e8f1b215f0c7289cf08635644557da8d84ac5a44 src/GrimList.Mobile/Platforms/Android/AndroidRosterPdf.cs
+ M cf3bbeac474b70015900974e7f536b3ea2650d6d src/GrimList.Mobile/Ui.cs
+ M 2c4f5bf16eb18ac0932f92756b23263108d288b0 src/GrimList.Persistence/ArmyStore.cs
+ M 9a0dc2570c3f0920d56b583b48783b56dd1fd8ca src/GrimList.Platform/Contracts.cs
+ M 33a888b92e4967a946fdabd2616ecb89195e5cf0 tests/GrimList.Tests/AllArmyChecks.cs
+ M 8534f9f53b933a86f842aef9f4f8c67d2fef818b tests/GrimList.Tests/BsDataChecks.cs
+ M c889db8c7409afd7d3b75c2e19ea595a021187e8 tests/GrimList.Tests/BsDataNetworkChecks.cs
+ M c32ed625f335a88060c1f2c7c082a6a6cada1c52 tests/GrimList.Tests/MfmPointsChecks.cs
+ M 1f95ca212177f94dcb1b9874146a788e28ea8ee6 tests/GrimList.Tests/Program.cs
+ M 37c48c9ddaf8e3a40a133e2619cc76434a32714c tests/GrimList.Tests/RulesPackChecks.cs
+ M 13a5dfc3bd17d9be98533c1b320204a40cc5f4f4 tests/GrimList.Tests/StratagemRefreshChecks.cs
+ M 5dbb4502475690771bede0a13bd48fa7ab8dc8bb tests/fixtures/manifest.json
+ M da08af43c3a13db71c65335a3570d6c498364a94 tools/GrimList.Data/Program.cs
+?? d31ada95fe7e8d1340ca919084f99cffce18a214 .claude/settings.local.json
+?? 9fda235ccafef2b968876d08797fd201aa1c2e2c src/GrimList.Application/ArmyCostCauses.cs
+?? 1c4fb207643da5bb3e253e37089efee94675154b src/GrimList.Application/DataPackageRelease.cs
+?? cb7fd79b8ab1e887c257b31f7daf6c0255bd044f src/GrimList.Application/DataPackageUpdate.cs
+?? d315f89cb7e511d0a43dd77f645a17b378c6c867 src/GrimList.Application/DatasheetCredit.cs
+?? 388f297af6a5b2db25dea3ba805ff39a57a8046f src/GrimList.Application/LibraryReview.cs
+?? efcb8221a2ca950cd830d1a30f54b6d049a90b7f src/GrimList.Application/LibrarySync.cs
+?? f2fa0ec5241f1fd0d91dc339171542f2ffed9bf3 src/GrimList.Application/OfficialNotices.cs
+?? ed2b27f2976923b84ceeb2ba43d90100d7a78988 src/GrimList.Application/PointsUpdate.cs
+?? c4a64c335b02a70d3ef800d2307595420e1c4ace src/GrimList.Application/ReleasePackage.cs
+?? 6f77037a08cf1ff206af514500db9b89f26ae128 src/GrimList.Application/Resources/updates/grimlist-data-11e.json
+?? f4a785015ec835886e2a1b8c01d6858302cd9194 src/GrimList.Core/DatasheetUpdate.cs
+?? dca5041d1646c6ed4cf6a6d225bb6b74aea8c7df src/GrimList.Core/OfficialChanges.cs
+?? 544c237de0d1b460c3df4f1ef81d3dc979f58231 src/GrimList.Core/OfficialCosts.cs
+?? 72a4f29ab6264e9830c8ccbe9256a0ef1eb1d4e1 src/GrimList.Core/TextFingerprint.cs
+?? 50291fda36c9e4d7f88d6b8a51ef5aa33c5ccc67 src/GrimList.Desktop/DatasheetCreditButton.cs
+?? cce7558aacab868c700697f87c9bd53a714b2a92 src/GrimList.Desktop/OfficialNotice.cs
+?? da5873925ff166ffcd9c04fc573be6361e100414 src/GrimList.Desktop/SmokeChecks.LibrarySync.cs
+?? 74690e82d07f92fae31a64f54c0bfc77aa51a702 src/GrimList.Desktop/SyncWindow.xaml
+?? a2f4e60599db02767d331c7136d6d91fe1477304 src/GrimList.Desktop/SyncWindow.xaml.cs
+?? 09af1bc28fccd349ba58618ea95f9bc2afa85df6 src/GrimList.Mobile/MainPage.Sync.cs
+?? 187b348bdb77246cf2ae285d02c3c30eff033ae4 tests/GrimList.Tests/DataPackageChecks.cs
+?? b4af7b910f2c4999e7401d626237b192f05f9664 tests/GrimList.Tests/DatasheetPackageChecks.cs
+?? 74af4207966e7e79c998d051e6d8fc4127a95995 tests/GrimList.Tests/LibraryRestoreChecks.cs
+?? 115048aab8d081178391b8ec57e0e8d6d41c2260 tests/GrimList.Tests/LibrarySyncChecks.cs
+?? 4ed9b366289dc9c03e4db8ab1372ac4ffbf121e2 tests/fixtures/data-package/fingerprint-vectors.json
+# GrimList.DataLibrary 5c8ca2420321e7db455e8de06a107b9214746922
+ M a286af5ddf35d307439d1ae0115ce63b6f8a3219 AGENTS.md
+ M f939f4fbb4003d3beeeeb4708b57ba6c43f1318c FORMAT.md
+ M 36b948b100d52758aabd6f4156f8389cc3ddbfd4 README.md
+ M 8dbbf3dff1050c883ab5950bdfc937afb53768e1 scripts/poll_official_40k.py
+?? 3f543a921e45b292a251f00bcaf851a50415dd37 compatibility/40kdc-pin.json
+?? 4e89d77702d25a0178a4b1d0341bfd1ffb3c752c compatibility/40kdc-unit-approvals.json
+?? 69b77a2c1fd0f24cd99d8f71858a3af728dcafda compatibility/mfm-name-approvals.json
+?? 09cbbe9a6730f2ed64e342ef74e8500e61c9bacd releases/grimlist-data-11e-2026.12.29.1.json
+?? f7c96d9109fb8832f5c0f6bc987f5a76b7990939 reports/40kdc-version-comparison.md
+?? 109e46a820e0eab4a63c1b35f3cb211bc3f2a08b reports/mfm-costs-review.json
+?? 729218b288241d0d698ae6240c926b27f7e3ab7a reports/mfm-name-approvals.md
+?? 0836fe3790dc97eb2445a155bc579b4ed26ff0d7 scripts/build_data_package.py
+?? e9585a3d7590b2eff2a64a23bba779ba395792c3 scripts/kdc_datasheets.py
+?? a55a17213c71cfc09a7250b5e5af19bee48f9aab scripts/kdc_source.py
+?? 6999c6ffc8f8b3e780b9217b43812d4d8ae7517b scripts/mfm_costs.py
+?? 52d30b3baf82b9de4cb009c528846597cd88fcbf scripts/mfm_errata.py
+?? 2a3cf9b6f2b134586902117bd1f29508febc0c71 scripts/text_fingerprint.py
+?? 4ed9b366289dc9c03e4db8ab1372ac4ffbf121e2 tests/data/fingerprint-vectors.json
+?? 9e1cd4d98bfc86d5d6305e523b3eaeab558137a1 tests/test_data_package.py
+?? 4ecdd9ed088b535ec4e713afb4d4815651bf5819 tests/test_kdc_datasheets.py
+?? 834735c8b50ac6afe8217b233991c771b1b54c70 tests/test_kdc_source.py
+?? 572f9d91cb2d43e9327595532339c3ca0357c3e3 tests/test_mfm_costs.py
+?? 55c0c2095b3fe8971370c3edca1f7220dca56500 tests/test_mfm_errata.py
